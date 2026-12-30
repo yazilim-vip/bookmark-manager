@@ -1,0 +1,11 @@
+# This repository keeps its own specs and changes.
+# Never add a store key here. It routes every write of this repository to the store.
+schema: spec-driven
+context: |
+  This repository is the spec place of its product. Every spec and every change of the product lives here.
+  A behaviour of another product belongs in the spec place of that product.
+  Read AGENTS.md at the repository root for the stack and the conventions. This config does not copy them.
+  Write every OpenSpec artifact in English, whatever language the requester speaks.
+rules:
+  tasks:
+    - 'Track only tasks that are done before the archive. Put the steps after the archive under "## Workflow follow-up" as plain bullets.'

@@ -1,0 +1,31 @@
+/* Managed by the skill dev-docs-site. Do not edit. The look of the project is in src/css/theme.css,
+   which loads after this file. */
+
+/* Diagrams: a readable size on a phone, and a sideways scroll. The Mermaid component sets
+   --site-natural. */
+.docusaurus-mermaid-container { overflow-x: auto; }
+.docusaurus-mermaid-container svg { min-width: min(var(--site-natural, 0px), 640px); }
+/* Mermaid opens a tooltip for every node, also when the node has no text for it. */
+.mermaidTooltip:empty { display: none; }
+
+/* A draw.io export has dark lines on a transparent ground, so it needs a light ground in the dark mode. */
+.markdown img[src*="svg"] { background: #fff; }
+/* A click on a picture opens it over the whole window: zoom.js. */
+.markdown img:not(a img) { cursor: zoom-in; }
+.zoom { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: rgb(15 23 42 / 88%); cursor: grab; touch-action: none; user-select: none; }
+.zoom:active { cursor: grabbing; }
+.zoom img { position: absolute; top: 0; left: 0; max-width: none; height: auto; background: #fff; }
+.zoom__bar { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+.zoom__bar button { min-width: 44px; height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: #fff; color: #0f172a; box-shadow: 0 1px 4px rgb(15 23 42 / 40%); font: 600 16px var(--ifm-font-family-base); cursor: pointer; }
+
+/* Tables: the box comes from rehype-reader.js. */
+.site-table-scroll { overflow-x: auto; margin-bottom: var(--ifm-leading); }
+.site-table-scroll > table { display: table; margin-bottom: 0; }
+.site-nowrap { white-space: nowrap; }
+
+/* The folded header table of a document. */
+.site-docmeta { margin-bottom: 2rem; font-size: 0.85rem; }
+.site-docmeta > summary { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; }
+.site-docmeta__label { margin-left: auto; opacity: 0.7; }
+.site-docmeta table { margin: 0.9rem 0 0; }
+.site-docmeta table thead { display: none; }

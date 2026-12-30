@@ -1,0 +1,43 @@
+# contributing Specification
+
+## Purpose
+
+Lets a person outside of the project use the code, propose a change, and trust a release.
+
+## Requirements
+
+### Requirement: Open license
+The repository SHALL hold the MIT license, and the README SHALL name it.
+
+#### Scenario: May I use this
+- **WHEN** a person without an account opens the project page
+- **THEN** the page shows the MIT license
+
+### Requirement: Contribute without private knowledge
+`CONTRIBUTING.md` SHALL say how to report a problem, how to run the app and the checks, and what a pull request needs. No step in it or in `AGENTS.md` SHALL need a private repository. It SHALL ask the reader never to put real bookmarks into an issue or a test.
+
+#### Scenario: The first change
+- **WHEN** a person outside of the project follows `CONTRIBUTING.md` on a fresh clone
+- **THEN** the app opens and all checks run, with nothing but Node.js and Chrome
+
+#### Scenario: A security problem
+- **WHEN** a person finds a security problem
+- **THEN** `SECURITY.md` says how to report it without a public issue
+
+### Requirement: Checks for each pull request
+Each pull request SHALL run the tests of the app and the build of the site. The code of a pull request SHALL NOT get a secret or a right to write.
+
+#### Scenario: A change that breaks a test
+- **WHEN** a pull request breaks a test
+- **THEN** its check fails and names the test
+
+### Requirement: A release from the main branch
+One command of a person with write access SHALL make a release from the main branch, after all checks passed. A version SHALL have only one release.
+
+#### Scenario: A new version
+- **WHEN** the version in the app folder has no release and the command runs
+- **THEN** a tag and a release with the package and the notes of this version exist
+
+#### Scenario: The version exists
+- **WHEN** the version in the app folder has a release already
+- **THEN** the command makes no release and says so

@@ -1,0 +1,13 @@
+{
+  "managedBy": "dev-docs-site",
+  "files": {
+    ".gitignore": "7486201eb160d94092c986ba56961c9e3f90626cdb164819e13e0fac3553c68d",
+    "package-lock.json": "a14d0698869c600dc82d87ef8d73bed6130bcbf4e2574bfd2a6ace088bad16eb",
+    "package.json": "a20c773424344cafc84a5a8ec15d6fe3f35030b8d23af2a6f0c6c34c09aed1d2",
+    "shared/base.css": "07ddafce03de6ddfc3ac7da8b99d6a8fbbc16d373df024a435531cdd00388922",
+    "shared/config.js": "4b8755bc2e2b24f49559b11352b3ac674eeb7c645bdca324164b356121e174d5",
+    "shared/rehype-reader.js": "e473de11cf53a3fe973e2baaa71c26e52cc56effa71167ce4a3ab7d496b74be5",
+    "shared/theme/Mermaid/index.js": "c4b0b9cea007d56d223299d148b3a7763474abdef6a447d4b645dd598d4e91cb",
+    "shared/zoom.js": "7430e365ed1ccfc86ae3ca0745e870ce87541b69db7a1bf1fec2d93a21a57157"
+  }
+}

@@ -1,0 +1,26 @@
+/* The look of this site. It loads after shared/base.css. The values come from docs/design/design-rules.md. */
+:root {
+  --ifm-font-family-base: system-ui, "Segoe UI", sans-serif;
+  --ifm-color-primary: #2447d8;
+  --ifm-color-primary-dark: #1b38b3;
+  --ifm-font-color-base: #17181c;
+  --ifm-heading-letter-spacing: -0.015em;
+  --ifm-navbar-shadow: none;
+  --ifm-toc-border-color: #e6e6eb;
+}
+/* `html` gives it the same weight as the dark values of the theme. */
+html[data-theme="dark"] {
+  --ifm-color-primary: #a3b5ff;
+  --ifm-color-primary-dark: #a3b5ff;
+  --ifm-font-color-base: #f1f1f4;
+  --ifm-background-color: #0d0e11;
+  --ifm-background-surface-color: #191b20;
+  --ifm-toc-border-color: #2a2d34;
+}
+.navbar { border-bottom: 1px solid var(--ifm-toc-border-color); }
+
+/* A picture of the app has the colour of the page at its edge, so it gets a border. */
+.markdown img { border: 1px solid var(--ifm-toc-border-color); border-radius: 10px; }
+
+/* The text for an agent is one long line. It wraps, so that a reader sees all of it. */
+.markdown pre code { white-space: pre-wrap; overflow-wrap: anywhere; }

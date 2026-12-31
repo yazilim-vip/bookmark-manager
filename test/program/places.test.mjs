@@ -8,9 +8,10 @@ import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { stableNode } from '../../app/server/node.mjs';
 import { places } from '../../app/server/places.mjs';
+import { whoHas } from '../../app/server/port.mjs';
 import { portFor } from '../../app/server/setup.mjs';
 import { launchAgent, startEntry, systemdUnit, windowsScript } from '../../app/server/start.mjs';
-import { agent, APP, bookmark, changeConfig, computer, everything, fileOf, freePort, install, isWindows, MAIN, run, serve, temporary } from './program.mjs';
+import { agent, APP, bookmark, changeConfig, computer, everything, fileOf, freePort, install, isWindows, MAIN, openPage, run, serve, temporary, until } from './program.mjs';
 
 const unix = (platform, env) => places({ platform, env, home: '/home/ada' });
 const windows = (env) => places({ platform: 'win32', env, home: 'C:\\Users\\Ada' });
@@ -216,6 +217,22 @@ test('The entry for Windows', () => {
   const { path, activate, restart } = startEntry({ platform: 'win32', env: { APPDATA: 'D:\\Roaming' }, home: 'C:\\Users\\Ada', command, stop });
   assert.deepEqual(restart, [stop, activate], 'one command after the other');
   assert.equal(path, 'D:\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Bookmark Manager.cmd');
+});
+
+// Only this system has no command that starts a program again, so the entry and the two commands run here.
+test('The entry for Windows starts the program, also again after an update', { skip: !isWindows && 'only Windows can run it', timeout: 60000 }, async (t) => {
+  const pc = await install(t, fileOf(bookmark('a'))), { start, stop, address } = pc.setup, port = Number(new URL(address).port);
+  mkdirSync(join(start.path, '..'), { recursive: true });
+  writeFileSync(start.path, start.content);
+  const execute = ([program, ...args]) => execFileSync(program, args, { env: pc.env, stdio: 'ignore', windowsHide: true, timeout: 30000 });
+  t.after(() => execute(stop));
+  const answers = () => until(() => whoHas(port).then((found) => found?.isApp && found.place === pc.setup.folder), 'start of the program');
+  execute(start.activate);
+  await answers();
+  const { value } = await openPage(port);
+  for (const command of start.restart) execute(command);
+  await answers();
+  assert.notEqual((await openPage(port)).value, value, 'a new program');
 });
 
 test('The installation only prints the entry for the start', async (t) => {

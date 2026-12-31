@@ -89,5 +89,6 @@ The installation adds two entries to your computer. You can remove each one alon
 
 ## What nobody has tested
 
-- An installation by an agent on Windows. The tests of the program run there.
+- An installation by an agent on Windows or Linux. The tests of the program run there.
+- An installation by a second agent. The tests with one agent ran on macOS, with Node.js and with a container.
 - A computer that a company manages. It can forbid the program, the container, or the tools.

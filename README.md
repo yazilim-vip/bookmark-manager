@@ -49,7 +49,7 @@ An agent without MCP follows the `AGENTS.md` that the app puts into your bookmar
 ## On a work computer
 
 - The app needs no extension and no administrator rights. When the computer allows no program and no container, it is a folder of files that you open with a double click. An agent then has no tools, and you give it the path of your folder.
-- Nobody has tested an installation by an agent on Windows, or on a computer that a company manages.
+- The installation by an agent was tested on macOS, with one agent. Nobody has tested it on Windows, on Linux, with another agent, or on a computer that a company manages.
 - A company can put the app on its own web server. [Privacy and on-premises use](docs/privacy.md#run-it-inside-a-company) shows how.
 
 ## What it does

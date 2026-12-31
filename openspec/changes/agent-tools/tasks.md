@@ -24,7 +24,7 @@ No task starts before the owner merged this plan.
 
 ## 5. Installation and documents
 
-- [ ] 5.1 Write `app/INSTALL.md` again, for an installation and an update, on each system, with Node.js, with a container, and without both. Check: section 6.
+- [x] 5.1 Write `app/INSTALL.md` again, for an installation and an update, on each system, with Node.js, with a container, and without both. Check: section 6.
 - [x] 5.2 Correct the README, the pages for a user, `SECURITY.md`, and `docs/architecture.md`, where the local server leaves the rejected alternatives. `docs/privacy.md` says what another account can do, and does not offer the image as a server for other computers any more. Check: `test/guide.test.mjs` passes, and it compares the version in the text for the agent with `app/version.txt`. The site builds.
 - [x] 5.3 Add the chain of task 6.1 to `AGENTS.md` as a condition for each release that changes the program, the tools, or the installation. Set the version 0.5.0 with its notes, and make the pictures again. Check: all tests pass.
 
@@ -32,10 +32,10 @@ No task starts before the owner merged this plan.
 
 The tests use the package of the branch and invented bookmarks. A script compares the files, because the report of an agent is no proof.
 
-- [ ] 6.1 With a fresh agent that knows only the text for the user: install, see the app, add a bookmark in a new session of an unrelated project whose rules forbid work outside of it, change the folder in the app to one below `Documents`, and add another bookmark in one more new session. Check: each bookmark is in the right file and on the screen, the old file has the same checksum, and the agent asked for no folder. Run it with Node.js and with the container.
-- [ ] 6.2 Run the installation of 6.1 once more with an agent that got no permission before and whose project forbids writes outside of it. Check: the app and the tools work after the user allowed the steps or ran the printed commands, and the notes hold the number of the questions.
-- [ ] 6.3 Update from v0.4.1 with a fresh agent, once from the opened file and once from the container. Check: the bookmark file has the same checksum until the agent adds the test bookmark, and the bookmark is in the old folder.
-- [ ] 6.4 Name in `docs/agent.md` and in the release notes what nobody tested, for example an installation by an agent on Windows, a managed computer, or an agent of a second provider. Remove an item only after its test. Check: each named item is true at the merge.
+- [x] 6.1 With a fresh agent that knows only the text for the user: install, see the app, add a bookmark in a new session of an unrelated project whose rules forbid work outside of it, change the folder in the app to one below `Documents`, and add another bookmark in one more new session. Check: each bookmark is in the right file and on the screen, the old file has the same checksum, and the agent asked for no folder. Run it with Node.js and with the container.
+- [x] 6.2 Run the installation of 6.1 once more with an agent that got no permission before and whose project forbids writes outside of it. Check: the app and the tools work after the user allowed the steps or ran the printed commands, and the notes hold the number of the questions.
+- [x] 6.3 Update from v0.4.1 with a fresh agent, once from the opened file and once from the container. Check: the bookmark file has the same checksum until the agent adds the test bookmark, and the bookmark is in the old folder.
+- [x] 6.4 Name in `docs/agent.md` and in the release notes what nobody tested, for example an installation by an agent on Windows, a managed computer, or an agent of a second provider. Remove an item only after its test. Check: each named item is true at the merge.
 
 ## Workflow follow-up
 

@@ -20,7 +20,7 @@ Know this before you update:
 
 - An agent with the tools can search your bookmarks in each project, and the results go to the company that runs its AI.
 - Other programs and other people who are signed in to your computer at the same time can open the app. [Privacy](https://bookmarks.yazilim.vip/privacy/#other-programs-and-other-accounts) says what to do then.
-- Nobody has tested an installation by an agent on Windows, or on a computer that a company manages. An agent that knows only the newest form of MCP, without the handshake `initialize`, does not work yet.
+- The installation by an agent was tested on macOS, with one agent. Nobody has tested it on Windows, on Linux, with another agent, or on a computer that a company manages. An agent that knows only the newest form of MCP, without the handshake `initialize`, does not work yet.
 
 ## v0.4.1
 

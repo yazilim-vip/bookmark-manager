@@ -92,7 +92,7 @@ The image holds Node.js and the same program. The bookmark folder of the compute
 
 ### The tests on three systems
 
-The tests of the program run on Windows, macOS, and Linux for each pull request, with real processes. They cannot show what a company forbids. Nobody has tested an installation by an agent on Windows.
+The tests of the program run on Windows, macOS, and Linux for each pull request, with real processes. They cannot show what a company forbids. The installation by an agent was tested on macOS, with one agent. Nobody has tested it on Windows, on Linux, with another agent, or on a computer that a company manages.
 
 ## The bookmark file
 

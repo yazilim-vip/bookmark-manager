@@ -15,7 +15,7 @@ The agent takes the first way that your computer allows: Node.js, a container, o
 
 When your agent cannot open the address, download [bookmark-manager.zip](https://github.com/yazilim-vip/bookmark-manager/releases/latest/download/bookmark-manager.zip) yourself, and tell the agent to follow the file `INSTALL.md` in it.
 
-Nobody has tested an installation by an agent on Windows, or on a computer that a company manages. The tests of the program itself also run on Windows.
+The installation by an agent was tested on macOS, with one agent. Nobody has tested it on Windows, on Linux, with another agent, or on a computer that a company manages. The tests of the program itself also run on Windows and Linux.
 
 ## The ways to run it
 

@@ -20,7 +20,7 @@ for (const [place, url] of [['http', () => http], ['file', () => new URL('index.
     assert.deepEqual(await page.run('Object.keys(folder.files).sort()'), ['AGENTS.md', 'bookmarks.jsonl']);
     assert.equal(await page.run('folder.files["bookmarks.jsonl"].text'), '');
     assert.ok(await page.run('folder.files["AGENTS.md"].text === AGENT_RULES'));
-    assert.deepEqual(await page.bars(), []);
+    assert.deepEqual(await page.bars(), ['agent']);
     assert.equal(await page.run('pickerOptions.mode'), 'readwrite');
   });
 
@@ -56,8 +56,9 @@ test('The user closes the choice', async (t) => {
   const open = await openFolder(t, TWO);
   await open.run('showDirectoryPicker = async () => { throw new DOMException("closed", "AbortError"); }');
   await open.click('Başka klasör seç');
+  await open.click('Başka klasör seç'); // in the dialog
   await sleep(200);
-  assert.deepEqual(await open.titles(), ['Title a', 'Title b']);
+  assert.deepEqual([await open.titles(), await open.bars()], [['Title a', 'Title b'], []]);
 });
 
 // The app remembers the folder. IndexedDB takes only a real handle, so the folder is in the private storage
@@ -127,7 +128,7 @@ test('The folder of the app', async (t) => {
   await page.run('for (const name in folder.files) delete folder.files[name]');
   await page.click('Klasör seç');
   await page.see('list');
-  assert.deepEqual(await page.bars(), []);
+  assert.deepEqual(await page.bars(), ['agent']);
 });
 
 test('Bookmarks in the folder of the app', async (t) => {

@@ -5,12 +5,17 @@ const App = (() => {
   const CHECK_EVERY = 2000;
   const UNDOS = 50;
   const { $, el, icon, button, colour } = Page;
+  const Access = Remote.isOn ? Remote : Folder;
 
-  // The open folder: { handle, store, canWrite, foreignRules, isApp, stamp, text, data, unreadable, notSaved }.
-  // It is null while a full-page screen is open.
+  // The open folder: { handle, store, canWrite, foreignRules, isApp, stamp, text, data, unreadable, notSaved, isDown, isMoved }.
+  // It is null while a full-page screen is open. With `isDown`, the program does not answer. With `isMoved`, another page
+  // changed the folder on the disk, and this one followed.
   let current = null;
+  let opened = null; // the last folder that the program named, also while a full-page screen is open
+  let older = null; // the name of the folder that the browser remembers from the app without the program
+  let fresh = null; // the folder that the user chose in the browser, until the user saw the text for the agent
   let choosing = false, checking = null;
-  let importing = false, opener = 'import';
+  let importing = false, isChanging = false, opener = 'import';
   // The actions of the user run one after the other. `waiting` counts them, and `saving` is true during a save.
   let last = Promise.resolve(), waiting = 0, saving = false;
   let pressed = null; // a promise while a pointer is down on a button or a link
@@ -26,7 +31,7 @@ const App = (() => {
   let wanted = null; // { code, asked }: the language that the next start must have, see chooseLanguage()
 
   // The first button is the main action.
-  function showScreen(key, name, ...actions) {
+  function showScreen(key, names, ...actions) {
     leaveFolder();
     current = null;
     setMenu(false);
@@ -35,7 +40,7 @@ const App = (() => {
     const heading = el('h1', { tabIndex: -1 }, title);
     const buttons = actions.map(([label, action], i) => button(label, action, i ? 'btn' : 'btn go'));
     $('full').replaceChildren(el('div', {},
-      icon(key === 'start' || key === 'again' ? 'fold' : 'x'), heading, el('p', {}, text(name)),
+      icon(key === 'start' || key === 'again' ? 'fold' : 'x'), heading, el('p', {}, text(...[names].flat())),
       el('ul', {}, ...lines.map((line) => el('li', {}, line))), ...buttons, languageChoice()));
     $('full').dataset.screen = key;
     $('full').hidden = false;
@@ -56,6 +61,7 @@ const App = (() => {
     const code = target.value;
     target.value = Language.code;
     if (!Language.canStore()) { say(Texts.language.notStored); return; }
+    if (Remote.isDown()) { say(Texts.program.noReload); return; }
     await last;
     // A page that arrived from the browser goes with the new start.
     if (arrived) history.replaceState(null, '', `#${new URLSearchParams(arrived)}`);
@@ -73,9 +79,10 @@ const App = (() => {
   }
 
   // Nothing of the folder on the disk stays open. A field with text saves it first, or says that it cannot.
-  function leaveFolder() {
+  // With `isMoved`, a new bookmark stays in its dialog.
+  function leaveFolder(isMoved = false) {
     Form.close();
-    Dialogs.close();
+    if (isMoved) { closeDialog(); Dialogs.close('add-dialog'); } else Dialogs.close();
     toast.message = null;
     drawToast();
   }
@@ -91,30 +98,98 @@ const App = (() => {
     choosing = true;
     try {
       const handle = await Folder.choose();
-      if (handle) await enter(handle, true);
+      if (handle) {
+        fresh = handle;
+        await enter(handle, true);
+      }
     } catch { showRefused(null); }
     finally { choosing = false; }
   }
 
-  async function enter(handle, ask) {
+  // The folder on the disk, with the local program
+
+  // Opens the folder that the program uses now.
+  async function openProgram({ handle = null, isMoved = false } = {}) {
+    let error;
+    for (let left = 3; left > 0; left--) {
+      try {
+        opened = Object.assign(handle ?? await Remote.remembered(), { isGone: false });
+        if (!opened.chosen) older ??= (await Folder.remembered().catch(() => null))?.name ?? null;
+        await enter(opened, false, isMoved);
+        return;
+      } catch (e) { error = e; }
+      if (error.code !== 'moved') break;
+      handle = null; // another page changed the folder at the same moment
+      isMoved = true;
+    }
+    showProblem(error);
+  }
+
+  const isDownScreen = () => !$('full').hidden && $('full').dataset.screen === 'down';
+  const SCREENS = { down: 'down', config: 'config', gone: 'gone', link: 'link', 'no-file': 'noFile' };
+  // The program cannot open the folder, or it does not answer. An open list stays then, with a notice.
+  function showProblem({ code, path, file }) {
+    if (code === 'down') {
+      if (current) { current.isDown = true; renderBars(); return; }
+      if (isDownScreen()) return;
+    }
+    const key = SCREENS[code] ?? 'unreadable', place = opened?.place ?? '';
+    if (key === 'gone') opened.isGone = true;
+    const actions = [[Texts.retry, () => openProgram()]];
+    if (key === 'noFile' && opened.canChange) actions.push([Texts.program.startEmpty, () => change(opened.folder, true)]);
+    if (key !== 'down' && key !== 'config' && opened) actions.push([Texts.chooseOther, openPlace]);
+    showScreen(key, { config: path ?? '', link: [place, file ?? ''] }[key] ?? place, ...actions);
+  }
+
+  // Changes the folder of the program. Returns the problem, or null. No save and no look runs at the same time.
+  async function change(path, start) {
+    const before = opened;
+    let handle;
+    await last;
+    isChanging = true;
     try {
-      const access = await Folder.access(handle, ask);
+      await checking;
+      handle = await Remote.choose(path, start);
+    } catch (error) { return error; }
+    finally { isChanging = false; }
+    await openProgram({ handle });
+    if (handle !== before && current?.handle === handle) say(Texts.place.changed);
+    return null;
+  }
+
+  // The user stays with the folder that the program uses. In a container, the program does not store it.
+  async function keepPlace() {
+    if (opened.canChange && await change(opened.folder, false)) { say(Texts.place.errors.failed()); return; }
+    older = '';
+    if (current) renderBars();
+  }
+
+  function openPlace() {
+    Dialogs.showPlace();
+    fresh = null;
+    if (current) renderBars();
+  }
+
+  async function enter(handle, ask, isMoved = false) {
+    try {
+      const access = await Access.access(handle, ask);
       if (access === 'ask') {
         showScreen('again', handle.name, [Texts.allow, () => enter(handle, true)], [Texts.chooseOther, choose]);
         return;
       }
       if (access === 'none') { showRefused(handle); return; }
-      const store = Folder.store(handle);
+      const store = Access.store(handle);
       if (!(await store.exists())) { showGone(handle); return; }
       // Bookmarks that are in the folder of the app already must stay in reach, so only a new start there is refused.
       const isApp = await store.isApp();
       if (isApp && !(await store.hasBookmarks())) { showScreen('app', handle.name, [Texts.chooseOther, choose]); return; }
       const state = await store.prepare(access === 'write', AGENT_RULES);
       const { stamp, text } = await store.read();
+      if (Remote.isOn && text === null) { showProblem({ code: 'no-file' }); return; }
       // When the browser cannot remember the folder, the user chooses it again on the next visit.
-      await Folder.remember(handle).catch(() => {});
-      if (view?.handle !== handle) leaveFolder();
-      current = { handle, store, isApp, ...state, stamp, text, data: Format.parse(text ?? '') };
+      await Access.remember(handle).catch(() => {});
+      if (view?.handle !== handle) leaveFolder(isMoved);
+      current = { handle, store, isApp, isMoved, ...state, stamp, text, data: Format.parse(text ?? '') };
       $('full').hidden = true;
       $('list').hidden = false;
       $('other').title = $('other').ariaLabel = Texts.openFolder(handle.name);
@@ -126,8 +201,12 @@ const App = (() => {
         $('out').scrollTop = 0;
       }
       render();
+      if (isMoved) Dialogs.follow();
       offer();
-    } catch { showRefused(handle); }
+    } catch (error) {
+      if (Remote.isOn) throw error;
+      showRefused(handle);
+    }
   }
 
   // Opens the dialog with the page that arrived, as soon as nothing is in its way.
@@ -161,7 +240,10 @@ const App = (() => {
 
   async function look() {
     const open = current;
-    if (!open) return;
+    if (!open) {
+      if (isDownScreen()) await openProgram();
+      return;
+    }
     let result, error;
     try {
       result = await open.store.read(open.stamp);
@@ -172,10 +254,18 @@ const App = (() => {
       }
     } catch (e) { error = e; }
     if (open !== current) return;
+    if (error?.code === 'moved') { await openProgram({ isMoved: true }); return; }
+    if (['gone', 'link', 'config'].includes(error?.code)) { showProblem(error); return; }
+    // A new notice moves the list, so it waits for a click.
+    if ((error?.code === 'down') !== !!open.isDown) await pressed;
+    if (open !== current) return;
+    open.isDown = error?.code === 'down';
+    if (open.isDown) { renderBars(); return; }
     if (error?.name === 'NotFoundError') { showGone(open.handle); return; }
     if (error?.name === 'NotAllowedError') { await enter(open.handle, false); return; }
     if (error) {
-      if (!open.unreadable) { open.unreadable = true; renderBars(); }
+      open.unreadable = true;
+      renderBars();
       return;
     }
     if (result) {
@@ -188,10 +278,13 @@ const App = (() => {
       open.text = result.text;
       open.data = Format.parse(result.text);
       render();
-    } else if (open.unreadable) { open.unreadable = false; renderBars(); }
+    } else {
+      open.unreadable = false;
+      renderBars();
+    }
   }
   function check() {
-    if (saving) return Promise.resolve(); // the save looks at the file itself when it ends
+    if (saving || isChanging) return Promise.resolve(); // the save looks at the file itself when it ends
     checking ??= look().finally(() => { checking = null; });
     return checking;
   }
@@ -400,20 +493,31 @@ const App = (() => {
   // An equal notice stays as it is, so an open part of it stays open, and a screen reader does not repeat it.
   let shownBars = '';
   function renderBars() {
-    const { canWrite, foreignRules, isApp, unreadable, notSaved, data: { broken } } = current;
-    const state = JSON.stringify([canWrite, foreignRules, isApp, !!unreadable, notSaved && Page.reason(notSaved), broken]);
+    const { handle, canWrite, foreignRules, isApp, isDown, isMoved, unreadable, notSaved, data: { broken } } = current;
+    const isOutdated = Remote.isOutdated(), isNew = !Remote.isOn && fresh === handle;
+    // In a container, `chosen` is never true, so the name says if the user took the old folder.
+    const isOlder = Remote.isOn && older && !handle.chosen && (handle.canChange || handle.place.split(/[\\/]/).filter(Boolean).at(-1) !== older) ? older : null;
+    const state = JSON.stringify([handle.name, canWrite, foreignRules, isApp, !!isDown, isMoved, isOutdated, isNew, isOlder, !!unreadable, notSaved && Page.reason(notSaved), broken]);
     if (state === shownBars) return;
     shownBars = state;
-    const bar = (key, { title, text }, ...more) => {
+    const bar = (key, { title, text = '' }, ...more) => {
       const node = el('div', { className: 'bar' }, el('b', {}, title), ` ${text}`, ...more);
       node.dataset.bar = key;
       return node;
     };
-    const bars = [];
+    const bars = [], { down, outdated, moved, remembered } = Texts.program;
+    if (isDown) bars.push(bar('down', down));
+    if (isOutdated) bars.push(bar('outdated', outdated, button(outdated.load, () => location.reload())));
+    if (isMoved) bars.push(bar('moved', { title: moved.title, text: moved.text(handle.name) }, button(moved.close, () => { current.isMoved = false; renderBars(); })));
+    if (isOlder) bars.push(bar('remembered', { title: remembered.title(isOlder), text: remembered.text }, button(Texts.chooseOther, openPlace), button(remembered.keep, keepPlace)));
+    if (isNew) bars.push(bar('agent', Texts.newPlace, button(Texts.newPlace.show, openPlace)));
     if (notSaved) bars.push(bar('not-saved', { title: Texts.notSaved.title, text: Page.reason(notSaved) }));
     if (isApp) bars.push(bar('app-folder', Texts.appFolder));
-    if (unreadable) bars.push(bar('unreadable', Texts.unreadable));
-    if (!canWrite) bars.push(bar('read-only', Texts.readOnly, button(Texts.retry, () => enter(current.handle, true))));
+    if (unreadable) bars.push(bar('unreadable', Remote.isOn ? { title: Texts.unreadable.title, text: Texts.program.unreadable(handle.name) } : Texts.unreadable));
+    if (!canWrite) {
+      bars.push(Remote.isOn ? bar('read-only', { title: Texts.readOnly.title, text: Texts.program.readOnly(handle.name) }, button(Texts.retry, () => openProgram()))
+        : bar('read-only', Texts.readOnly, button(Texts.retry, () => enter(current.handle, true))));
+    }
     if (broken.length) {
       const n = broken.length, { title, text, show, help } = Texts.broken;
       const open = !!$('bars').querySelector('details')?.open;
@@ -755,7 +859,7 @@ const App = (() => {
     if (canWrite) Form.update();
     else {
       closeDialog();
-      Dialogs.close();
+      Dialogs.close('place-dialog');
       Form.close();
       drawToast();
     }
@@ -849,7 +953,7 @@ const App = (() => {
     $('nav').setAttribute('aria-label', Texts.folders);
     const { edit: texts, folderEdit } = Texts;
     for (const [id, name, text, action, tip = text] of [['import', 'in', Texts.importer.open, openImport],
-      ['other', 'fold', Texts.chooseOther, choose], ['add', 'plus', texts.add, Dialogs.showAdd, texts.addTitle]]) {
+      ['other', 'fold', Texts.chooseOther, openPlace], ['add', 'plus', texts.add, Dialogs.showAdd, texts.addTitle]]) {
       // On a narrow screen only the picture has room, so the text is also the tooltip.
       Object.assign($(id), { title: tip, onclick: action }).append(icon(name), el('b', {}, text));
     }
@@ -873,7 +977,7 @@ const App = (() => {
         focusMarked();
       },
     });
-    Dialogs.start({ act, browse: () => browse, place, focusFolder,
+    Dialogs.start({ act, browse: () => browse, place, focusFolder, handle: () => current?.handle ?? opened, choose, change,
       aim: (folder, exactly) => { Form.close(); aim(folder, exactly); }, reveal: (id) => { if (bring(id)) focusMarked(); }, closed: offer });
     watchPointer();
     addEventListener('beforeunload', askToLeave);
@@ -907,9 +1011,10 @@ const App = (() => {
     };
     // The list can be a new one since the dialog opened, and then the button in it is also new.
     $('dialog').onclose = () => { ($(opener) ?? $('import')).focus(); offer(); };
-    if (!Folder.isSupported()) { showScreen('unsupported'); return; }
+    if (!Access.isSupported()) { showScreen('unsupported'); return; }
     setInterval(() => { if (document.visibilityState === 'visible') check(); }, CHECK_EVERY);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    if (Remote.isOn) { await openProgram(); return; }
     const handle = await Folder.remembered().catch(() => null);
     if (handle) await enter(handle, false);
     else showScreen('start', '', [Texts.choose, choose]);

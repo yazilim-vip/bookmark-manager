@@ -173,6 +173,11 @@ dialog h2 { font-size: 20px; letter-spacing: -.015em; }
 .skipped { max-height: 30vh; overflow: auto; }
 .sum small { display: block; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
 .end { display: flex; justify-content: flex-end; gap: 8px; }
+/* A path can be very long, so it breaks at each place, and a very long one scrolls. */
+.path { overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+.given { display: grid; gap: 8px; }
+.given p { max-height: 30vh; padding: 10px 12px; overflow: auto; overflow-wrap: anywhere; border-radius: 10px; background: var(--hover); user-select: all; }
+.given div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .capture { display: grid; justify-items: start; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--hair); }
 .capture .msg { scroll-margin: 22px; }
 .capture .btn { border-style: dashed; color: inherit; cursor: grab; }

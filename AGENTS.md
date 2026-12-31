@@ -63,6 +63,7 @@ Run all from the root of the repository. They need Node.js 22 or later and insta
 | `node --test test/language.test.mjs` | Both languages have the same texts, and the choice by the languages of the browser. Takes less than a second |
 | `node --test test/guide.test.mjs` | The README and the pages for a user: each control in bold is a text of the English app, each picture is in a document, each link to a file works, and `llms.txt` names each document. Takes less than a second |
 | `node --test test/package.test.mjs` | The version, the files that the page loads, the addresses in the texts, and the package and the notes of a release. Takes less than a second |
+| `node --test test/image.test.mjs` | The container image: each file of the app, and no root rights. It needs Docker, and skips itself without it. Takes a few seconds |
 | `node --test test/language-page.test.mjs` | The change of the language, and each text of the app in headless Chrome: no Turkish text in the English app, and room for all texts at 360 pixels. Takes about 10 seconds |
 | `node --test test/capture-page.test.mjs` | The button on pages of other sites, the filled dialog, and the paste in headless Chrome. Takes about 20 seconds |
 | `node --test test/edit-page.test.mjs` | The form, the dialogs, the deleted bookmarks, and the undo in headless Chrome. Takes about 20 seconds |
@@ -110,11 +111,13 @@ The workflows are in `.github/workflows/`:
 |------|--------------|--------------|
 | `checks.yml` | Each pull request, each release, and by hand | Runs all tests, and builds the site. It can only read |
 | `site.yml` | Each push to `main`, and by hand | Builds the site and publishes it |
-| `release.yml` | Only by hand, on `main` | Runs the checks, and makes the release |
+| `release.yml` | Only by hand, on `main` | Runs the checks, makes the release, and publishes the image |
 
 Pin each action to a full commit, with its version in a comment. Never use `pull_request_target`, because it gives the code of a stranger the rights of `main`. Never put an expression `${{ }}` with data from outside into a `run` line: pass it with `env`.
 
 ## Releases
+
+A release also publishes the container image `ghcr.io/yazilim-vip/bookmark-manager` for amd64 and arm64, with the version as its tag and as `latest`. `Dockerfile` and `container/default.conf` make it. Before a release, put the newest digest of the base into the `Dockerfile`, as its comment says.
 
 A release is a tag with one file, `bookmark-manager.zip`. It holds the folder `app` and nothing else. The file has the same name in each release, so the address `https://github.com/yazilim-vip/bookmark-manager/releases/latest/download/bookmark-manager.zip` always gives the latest one.
 

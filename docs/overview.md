@@ -34,7 +34,7 @@ A user can:
 - `edit-bookmarks`: add, edit, delete, and restore a bookmark on screen.
 - `bookmarklet-capture`: bring the open page into the app with a button in the bookmarks bar, without an extension. The app opens with the filled dialog, or, when it was opened as a file, the user pastes the page into it. The user confirms each save.
 - `interface-language`: show the app in English or in Turkish. It follows the language of the browser until the user chooses one.
-- `packaging`: run the app from any static file server, or from a container.
+- `packaging`: run the app with a double click, from any static file server, or from its container image.
 
 The list is a map. The spec of a capability, in `openspec/specs/`, is the contract. Each spec is written with the first change that touches the capability.
 

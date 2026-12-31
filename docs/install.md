@@ -26,20 +26,20 @@ With your agent, give it the same text again. By hand, put the new `app` folder 
 
 ## Other ways to run it
 
-A double click is enough for one person on one computer. These ways serve the same folder. Run each command in the folder that holds `app`. Then open <http://localhost:8080>. Both servers answer only to your own computer.
+A double click is enough for one person on one computer. With both ways below, open <http://localhost:8080> after the command. The server answers only to your own computer.
 
-With any static file server, for example the one of Python. On Windows, write `py` in place of `python3`:
+With any static file server, for example the one of Python. Run the command in the folder that holds `app`. On Windows, write `py` in place of `python3`:
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1 --directory app
 ```
 
-With a container. On Windows, run it in PowerShell:
+With a container. The image holds the app, so you download nothing before it:
 
 ```bash
-docker run --rm -p 127.0.0.1:8080:80 -v "$PWD/app:/usr/share/nginx/html:ro" docker.io/library/nginx:alpine
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/yazilim-vip/bookmark-manager
 ```
 
-The container can only read the folder. Your bookmarks never go into it, because the browser reads and writes them.
+Your bookmarks never go into the container, because the browser reads and writes them. For an update, run `docker pull ghcr.io/yazilim-vip/bookmark-manager`, start the container again, and load the page again.
 
 Chrome remembers your bookmark folder for the address of the app. When you change the way to run it, or the port, choose the folder again, and drag the button for the bookmarks bar again when you [use it](save-a-page.md).

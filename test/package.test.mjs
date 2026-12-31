@@ -44,7 +44,7 @@ test('A documented server answers only to the same computer', () => {
   const commands = Array.from(read('docs/install.md').matchAll(/```bash\n([^`]+)```/g), ([, command]) => command);
   assert.equal(commands.length, 2);
   for (const command of commands) assert.ok(command.includes('127.0.0.1'), command);
-  assert.ok(commands[1].includes(':ro"'), 'the container only reads the folder');
+  assert.ok(commands[1].endsWith(' ghcr.io/yazilim-vip/bookmark-manager\n'), 'the image of the release');
 });
 
 // The files of a zip with their content, from its list at the end. A folder has a name with a slash at the end.

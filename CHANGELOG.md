@@ -2,6 +2,12 @@
 
 The newest version is first. The versions 0.1.0 and 0.2.0 came before the project was public, so they have no download.
 
+## v0.4.0
+
+- The app is also a container image, `ghcr.io/yazilim-vip/bookmark-manager`. One command runs it, without a download of the app.
+- An update by a coding agent never deletes bookmarks inside the `app` folder. The agent stops and tells you where they are.
+- The documentation site has the address <https://bookmarks.yazilim.vip/>.
+
 ## v0.3.0
 
 - The app is in English or Turkish. It follows the language of your browser, and you can choose the other language at the bottom left.

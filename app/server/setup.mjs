@@ -54,10 +54,10 @@ export async function setup({ config: given, folder, port }, warn) {
   });
 
   const now = await readConfig(config), node = stableNode();
-  const serve = commandOf('serve', config, node), [command, ...args] = commandOf('mcp', config, node);
+  const [serve, stop, [command, ...args]] = ['serve', 'stop', 'mcp'].map((name) => commandOf(name, config, node));
   return {
-    version: version(), config, folder: now.folder, address: `http://localhost:${now.port}`, node, serve,
+    version: version(), config, folder: now.folder, address: `http://localhost:${now.port}`, node, serve, stop,
     tools: { name: 'bookmarks', command, args },
-    start: startEntry({ ...system, units: standard.units, command: serve }),
+    start: startEntry({ ...system, units: standard.units, command: serve, stop }),
   };
 }

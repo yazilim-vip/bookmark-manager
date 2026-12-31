@@ -90,7 +90,7 @@ test('Only messages of the protocol, one on each line', async (t) => {
 
 test('A wrong command', async (t) => {
   const { env } = computer(t);
-  for (const args of [[], ['x'], ['serve'], ['mcp'], ['check'], ['mcp', '--config', 'x.json'], ['serve', '--other'], ['setup', '--port', 'x'], ['setup', '--port', '0']]) {
+  for (const args of [[], ['x'], ['serve'], ['stop'], ['mcp'], ['check'], ['mcp', '--config', 'x.json'], ['serve', '--other'], ['setup', '--port', 'x'], ['setup', '--port', '0']]) {
     const { code, out, errors } = await run(t, args, env);
     assert.deepEqual([code, out], [1, ''], args.join(' '));
     assert.ok(errors.trim());
@@ -245,6 +245,7 @@ test('One wrong record in a list', async (t) => {
     ['delete_bookmarks', { refs: ['a', 'none'] }, /Record 2 \(ref "none"\)/],
     ['restore_bookmarks', { refs: [{}] }, /Record 1/],
     ['search_bookmarks', { limit: 0 }, /limit/],
+    ['search_bookmarks', { offset: -1 }, /offset/],
     ['search_bookmarks', { query: 1 }, /query/],
     ['bookmark_place', { path: '/etc' }, /unknown field/],
   ];
@@ -288,6 +289,11 @@ test('A result has a limited length', async (t) => {
   const { total, bookmarks } = await tools.call('search_bookmarks', { limit: 1000 });
   assert.equal(total, 401);
   assert.ok(bookmarks.length <= 200 && JSON.stringify(bookmarks).length < 110_000);
+  // With `offset`, an agent still gets each one.
+  const refs = [];
+  while (refs.length < total) refs.push(...(await tools.call('search_bookmarks', { limit: 200, offset: refs.length })).bookmarks.map(({ ref }) => ref));
+  assert.equal(new Set(refs).size, 401);
+  assert.deepEqual(await tools.call('search_bookmarks', { offset: 401 }), { total: 401, bookmarks: [] });
   const { changed } = await tools.call('delete_bookmarks', { refs: Array.from({ length: 400 }, (_, i) => `b${i}`) });
   assert.equal(changed.length, 400, 'each changed record is named');
 });

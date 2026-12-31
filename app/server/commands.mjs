@@ -9,6 +9,7 @@ import { isFull } from './places.mjs';
 import { listenEverywhere, listenHere, whoHas } from './port.mjs';
 import { explain, Problem } from './problem.mjs';
 import { version } from './rules.mjs';
+import { announce, stop } from './running.mjs';
 import { commandOf, setup } from './setup.mjs';
 import { fromConfig, fromContainer } from './source.mjs';
 import { createTools, INSTRUCTIONS } from './tools.mjs';
@@ -17,6 +18,7 @@ import { createWeb } from './web.mjs';
 const USAGE = `Usage: node main.mjs <command>
   setup [--config <path>] [--folder <path>] [--port <number>]   prepares the files and prints the commands
   serve --config <path>   the app in the browser
+  stop --config <path>    ends the running app of this config
   mcp --config <path>     the tools for an agent, over standard input and output
   check --config <path>   tests both`;
 
@@ -53,9 +55,18 @@ async function serve(source) {
     throw error;
   }
   console.log(`Bookmark Manager ${version()} runs at ${address}`);
-  // The first process of a container gets no signal without a handler.
-  await new Promise((resolve) => { for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, resolve); });
+  let leave = async () => {};
+  await new Promise((resolve) => {
+    // The first process of a container gets no signal without a handler.
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, resolve);
+    // The start command of a container also ends it.
+    if (source.container) return;
+    announce(source.config, resolve).then((end) => { leave = end; }, (error) => {
+      console.error(`The command "stop" cannot end this program: ${error.message}`);
+    });
+  });
   for (const server of servers) { server.close(); server.closeAllConnections(); }
+  await leave();
   return 0;
 }
 
@@ -76,7 +87,14 @@ async function checkAll(source) {
   return result.ok ? 0 : 1;
 }
 
-const COMMANDS = { serve, mcp, check: checkAll };
+async function stopWeb(source) {
+  if (source.container) throw usage('A container ends with "docker stop".');
+  const now = await source.read(), isEnded = await stop(source.config, now);
+  console.log(isEnded ? `Bookmark Manager at http://localhost:${now.port} ended.` : `Bookmark Manager does not run with the config ${source.config}.`);
+  return 0;
+}
+
+const COMMANDS = { serve, stop: stopWeb, mcp, check: checkAll };
 
 function optionsOf(name, args) {
   const text = { type: 'string' }, options = name === 'setup' ? { config: text, folder: text, port: text } : { config: text };

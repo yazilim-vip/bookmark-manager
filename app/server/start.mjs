@@ -56,25 +56,29 @@ export function windowsScript(command) {
   return ['@echo off', 'chcp 65001 >nul', `start "Bookmark Manager" /min ${parts.join(' ')}`, ''].join('\r\n');
 }
 
-export function startEntry({ platform, env, home, uid, units, command }) {
+// `restart` starts the program again, for example after an update. Windows has no command for that, so it is a list of
+// two there: `stop` ends the program, and the entry starts it.
+export function startEntry({ platform, env, home, uid, units, command, stop }) {
   if (platform === 'darwin') {
     const path = posix.join(home, 'Library', 'LaunchAgents', `${LABEL}.plist`);
     return {
       path, content: launchAgent(command),
       activate: ['launchctl', 'bootstrap', `gui/${uid}`, path], remove: ['launchctl', 'bootout', `gui/${uid}/${LABEL}`],
+      restart: ['launchctl', 'kickstart', '-k', `gui/${uid}/${LABEL}`],
     };
   }
   if (platform === 'win32') {
     const roaming = env.APPDATA || win32.join(home, 'AppData', 'Roaming');
     const path = win32.join(roaming, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'Bookmark Manager.cmd');
     // Without a word before the path, cmd removes the quotes around some paths.
+    const activate = ['cmd.exe', '/d', '/c', 'call', path];
     return {
-      path, content: windowsScript(command),
-      activate: ['cmd.exe', '/d', '/c', 'call', path], remove: ['cmd.exe', '/d', '/c', 'del', path],
+      path, content: windowsScript(command), activate, remove: ['cmd.exe', '/d', '/c', 'del', path], restart: [stop, activate],
     };
   }
   return {
     path: posix.join(units, UNIT), content: systemdUnit(command),
     activate: ['systemctl', '--user', 'enable', '--now', UNIT], remove: ['systemctl', '--user', 'disable', '--now', UNIT],
+    restart: ['systemctl', '--user', 'restart', UNIT],
   };
 }

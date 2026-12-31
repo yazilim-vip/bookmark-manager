@@ -1,7 +1,7 @@
 // The web part, with real requests. The tests of the page itself run in Chrome.
 // A test has the name of its scenario in the spec of local-program.
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect, createServer as createPlain } from 'node:net';
 import { networkInterfaces } from 'node:os';
@@ -9,6 +9,7 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { examine, pathFrom } from '../../app/server/folder.mjs';
 import { whoHas } from '../../app/server/port.mjs';
+import { stop } from '../../app/server/running.mjs';
 import { fromConfig, fromContainer } from '../../app/server/source.mjs';
 import { createWeb, markPage } from '../../app/server/web.mjs';
 import { APP, bookmark, changeConfig, computer, everything, fileOf, freePort, install, isWindows, openPage, run, send, serve, temporary } from './program.mjs';
@@ -360,10 +361,11 @@ test('The port is in use', async (t) => {
     }
   }
   await serve(t, pc);
-  const { code, out } = await run(t, serveArgs, pc.env);
+  const running = everything(pc.root), { code, out } = await run(t, serveArgs, pc.env);
   assert.equal(code, 0);
   assert.ok(out.includes('already') && out.includes(pc.setup.folder));
-  assert.deepEqual(everything(pc.root), before);
+  assert.deepEqual(everything(pc.root), running);
+  assert.deepEqual(Object.keys(running), [...Object.keys(before), noteOf(pc)].sort());
 });
 
 test('The program ends when the system asks for it', { skip: isWindows && 'Windows has no such signal' }, async (t) => {
@@ -371,6 +373,76 @@ test('The program ends when the system asks for it', { skip: isWindows && 'Windo
   child.kill('SIGTERM');
   assert.equal((await done).code, 0);
   assert.equal(await whoHas(port), null);
+});
+
+// The end by the command `stop`. An update needs it, because the old code stays in memory.
+
+const noteOf = (pc) => `${pc.setup.config}.running`;
+
+test('The command stop ends the program of its config, and no other one', async (t) => {
+  const pc = await install(t, fileOf(bookmark('a'))), other = await install(t), before = everything(pc.root);
+  const [first, second] = [await serve(t, pc), await serve(t, other)], note = JSON.parse(readFileSync(noteOf(pc), 'utf8'));
+  assert.equal(note.pid, first.child.pid);
+  assert.ok(!JSON.stringify(note).includes(first.page.value), 'the note does not hold the value of the page');
+  if (!isWindows) assert.equal(statSync(noteOf(pc)).mode & 0o777, 0o600);
+
+  const { code, out } = await run(t, pc.setup.stop.slice(2), {});
+  assert.deepEqual([code, (await first.done).code], [0, 0]);
+  assert.match(out, /ended/);
+  assert.equal(await whoHas(first.port), null);
+  assert.deepEqual(everything(pc.root), before, 'the note is gone too');
+  assert.equal((await second.page.read()).status, 200, 'the other one still runs');
+
+  // The new start has the same port at once.
+  const again = await serve(t, pc);
+  assert.notEqual(again.page.value, first.page.value);
+});
+
+test('The command stop without a program', async (t) => {
+  const pc = await install(t), before = everything(pc.root), args = pc.setup.stop.slice(2);
+  const ends = async () => {
+    const { code, out } = await run(t, args, {});
+    assert.equal(code, 0);
+    assert.match(out, /does not run/);
+    assert.deepEqual(everything(pc.root), before);
+  };
+  await ends();
+  // A process that ended without a word left its note, and its number belongs to nobody, or to another program.
+  const { child, done } = await serve(t, pc);
+  child.kill('SIGKILL');
+  await done;
+  assert.ok(everything(pc.root)[noteOf(pc)]);
+  await ends();
+  writeFileSync(noteOf(pc), JSON.stringify({ pid: process.pid, name: 'x' }));
+  assert.equal(await stop(pc.setup.config, { folder: pc.setup.folder, port: Number(new URL(pc.setup.address).port) }, 300), false);
+  assert.deepEqual(everything(pc.root), before);
+});
+
+test('The command stop ends a program that lost its note', async (t) => {
+  const pc = await install(t), { done } = await serve(t, pc);
+  rmSync(noteOf(pc));
+  assert.equal((await run(t, pc.setup.stop.slice(2), {})).code, 0);
+  assert.equal((await done).code, 0);
+});
+
+test('The command stop says when the program does not end', async (t) => {
+  // The app of a container, or of another config with the same folder, does not look at this note.
+  const pc = await install(t), port = Number(new URL(pc.setup.address).port);
+  await inProcess(t, fromConfig(pc.setup.config), port);
+  await assert.rejects(stop(pc.setup.config, { folder: pc.setup.folder, port }, 300), /wrong/);
+  assert.equal(everything(pc.root)[noteOf(pc)], undefined);
+  // Another program on the port is none of its business.
+  assert.equal(await stop(pc.setup.config, { folder: `${pc.setup.folder}2`, port }, 300), false);
+});
+
+test('A stop during a save', async (t) => {
+  const pc = await install(t), { page, done } = await serve(t, pc), { etag } = (await page.read()).headers;
+  const text = fileOf(...Array.from({ length: 20000 }, (_, i) => bookmark(`b${i}`)));
+  const saves = page.save(etag, text).then(({ status }) => status, () => 'no answer');
+  await Promise.all([saves, run(t, pc.setup.stop.slice(2), {})]);
+  assert.equal((await done).code, 0);
+  assert.ok(['', text].includes(pc.text()), 'the file is complete');
+  assert.deepEqual(Object.keys(everything(pc.root)).filter((path) => /\.(tmp|lock|running)$/.test(path)), []);
 });
 
 // The container. The image has a test of its own, so these run the same parts with another folder.

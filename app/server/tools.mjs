@@ -119,13 +119,14 @@ const saveText = (source, change) => save(source, ({ bytes }) => {
 });
 
 async function search(source, input) {
-  onlyKnown(input, ['query', 'folder', 'tag', 'deleted', 'limit'], 'The input');
-  const { query = '', folder, tag, deleted = false, limit = LIMIT.records } = input, { plain } = Browse;
+  onlyKnown(input, ['query', 'folder', 'tag', 'deleted', 'limit', 'offset'], 'The input');
+  const { query = '', folder, tag, deleted = false, limit = LIMIT.records, offset = 0 } = input, { plain } = Browse;
   if (typeof query !== 'string') throw wrong('"query" is not a text.');
   if (folder !== undefined && !isTexts(folder)) throw wrong('"folder" is not a list of folder names.');
   if (tag !== undefined && typeof tag !== 'string') throw wrong('"tag" is not a text.');
   if (typeof deleted !== 'boolean') throw wrong('"deleted" is not true or false.');
   if (!Number.isInteger(limit) || limit < 1) throw wrong('"limit" is not a number from 1 on.');
+  if (!Number.isInteger(offset) || offset < 0) throw wrong('"offset" is not a number from 0 on.');
   const { file } = await load(source);
   const bookmarks = file.records.filter((r) => isBookmark(r) && r.deleted === deleted);
   // The search of the app. It looks at the deleted bookmarks here in the same way.
@@ -133,7 +134,7 @@ async function search(source, input) {
     .map(({ record }) => record)
     .filter((r) => !folder || (folder.length ? Edit.startsWith(r.folder.map(plain), folder.map(plain)) : !r.folder.length))
     .filter((r) => tag === undefined || r.tags.some((one) => plain(one) === plain(tag)));
-  return { total: found.length, bookmarks: viewsWithRoom(found.slice(0, Math.min(limit, LIMIT.most))) };
+  return { total: found.length, bookmarks: viewsWithRoom(found.slice(offset, offset + Math.min(limit, LIMIT.most))) };
 }
 
 async function listFolders(source, input) {
@@ -250,13 +251,14 @@ const fields = {
 const TOOLS = [
   {
     name: 'search_bookmarks', title: 'Search the bookmarks', run: search, reads: true,
-    description: `Finds bookmarks of the user by words, folder, or tag, and lists them. "total" is the number of all matches, and "bookmarks" can hold fewer: then search with a folder or more words. A field in "cut" is longer in the file, so never write its short text back. ${DATA}`,
+    description: `Finds bookmarks of the user by words, folder, or tag, and lists them. "total" is the number of all matches, and "bookmarks" can hold fewer: then search with a folder or more words, or search again with "offset" for the next ones. A field in "cut" is longer in the file, so never write its short text back. ${DATA}`,
     inputSchema: object({
       query: text('Words that all have to be in the title, the address, a tag, a folder name, or the note. Without it, every bookmark matches'),
       folder: texts('Only bookmarks in this folder and below it, as a list of names from the top level down. An empty list finds the bookmarks without a folder'),
       tag: text('Only bookmarks with this tag'),
       deleted: { type: 'boolean', description: 'true finds the deleted bookmarks and no other ones', default: false },
       limit: { type: 'integer', minimum: 1, maximum: LIMIT.most, default: LIMIT.records, description: 'The highest number of bookmarks in the result' },
+      offset: { type: 'integer', minimum: 0, default: 0, description: 'How many matches to leave out at the start. For the next part, add the number of bookmarks that you got so far' },
     }),
   },
   {

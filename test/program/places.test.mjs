@@ -194,6 +194,7 @@ test('The entry for macOS', () => {
   const entry = startEntry({ platform: 'darwin', env: {}, home: '/Users/ada', uid: 501, command: HARD });
   assert.equal(entry.path, '/Users/ada/Library/LaunchAgents/vip.yazilim.bookmark-manager.plist');
   assert.deepEqual(entry.activate, ['launchctl', 'bootstrap', 'gui/501', entry.path]);
+  assert.deepEqual(entry.restart, ['launchctl', 'kickstart', '-k', 'gui/501/vip.yazilim.bookmark-manager']);
 });
 
 test('The entry for Linux', () => {
@@ -201,7 +202,9 @@ test('The entry for Linux', () => {
   assert.equal(line, 'ExecStart="/opt/a & b/node" "/home/Jörg \\"x\\" 100%%/$$HOME/main.mjs" "serve" "--config" "/tmp/<it\'s>\\\\c.json"');
   assert.ok(systemdUnit(['/a$b/node', 'x']).includes('ExecStart="/a$b/node" "x"'), 'the program is no place for a variable');
   const { units } = unix('linux', { XDG_CONFIG_HOME: '/etc/x' });
-  assert.equal(startEntry({ platform: 'linux', env: {}, home: '/home/ada', units, command: HARD }).path, '/etc/x/systemd/user/bookmark-manager.service');
+  const { path, restart } = startEntry({ platform: 'linux', env: {}, home: '/home/ada', units, command: HARD });
+  assert.equal(path, '/etc/x/systemd/user/bookmark-manager.service');
+  assert.deepEqual(restart, ['systemctl', '--user', 'restart', 'bookmark-manager.service']);
 });
 
 test('The entry for Windows', () => {
@@ -209,7 +212,9 @@ test('The entry for Windows', () => {
   const lines = windowsScript(command).split('\r\n');
   assert.equal(lines[2], 'start "Bookmark Manager" /min "C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\Jörg & Co\\100%%\\main.mjs" "serve" "C:\\x\\\\"');
   assert.equal(lines[1], 'chcp 65001 >nul');
-  const { path } = startEntry({ platform: 'win32', env: { APPDATA: 'D:\\Roaming' }, home: 'C:\\Users\\Ada', command });
+  const stop = ['node.exe', 'main.mjs', 'stop'];
+  const { path, activate, restart } = startEntry({ platform: 'win32', env: { APPDATA: 'D:\\Roaming' }, home: 'C:\\Users\\Ada', command, stop });
+  assert.deepEqual(restart, [stop, activate], 'one command after the other');
   assert.equal(path, 'D:\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Bookmark Manager.cmd');
 });
 
@@ -219,5 +224,6 @@ test('The installation only prints the entry for the start', async (t) => {
   assert.ok(path.startsWith(home) && content.includes('serve'));
   assert.equal(everything(home)[path], undefined);
   assert.deepEqual(setup.serve, [setup.node, MAIN, 'serve', '--config', setup.config]);
+  assert.deepEqual(setup.stop, [setup.node, MAIN, 'stop', '--config', setup.config]);
   assert.deepEqual(setup.tools, { name: 'bookmarks', command: setup.node, args: [MAIN, 'mcp', '--config', setup.config] });
 });

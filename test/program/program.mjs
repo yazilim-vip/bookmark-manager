@@ -119,7 +119,7 @@ export async function openPage(port) {
 // Starts the web part with the command of the installation.
 export async function serve(t, { setup }, env = {}) {
   const [, , ...args] = setup.serve, started = start(t, args, env), port = Number(new URL(setup.address).port);
-  await until(() => { if (started.child.exitCode !== null) throw new Error(started.state.errors); return started.state.out.includes('runs at'); }, 'start');
+  await until(() => { if (started.child.exitCode !== null) throw new Error(started.state.errors); return started.state.out.includes('runs at') && existsSync(`${setup.config}.running`); }, 'start');
   return { ...started, port, page: await openPage(port) };
 }
 

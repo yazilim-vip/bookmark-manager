@@ -1,5 +1,5 @@
 // A small stand-in for the local program, for the page tests. It follows the contract of the program for the page: the
-// mark, the checks of a request, the stamps, and each error. Its folders are in memory, so it touches no real file.
+// mark, the checks of a request, the stamps, and each error. A test in program-page.test.mjs compares both. Its folders are in memory, so it touches no real file.
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ export async function startProgram(t, { text = '', folders = {}, place = null, i
   const info = () => ({ folder: program.place ? '/data' : program.folder, place: shownPlace(), canChange: !program.place, canWrite: now()?.canWrite !== false && !!now(), chosen: program.chosen, rules: now()?.rules ?? 'missing' });
   const named = () => ({ folder: info().folder });
 
-  function serve(name, answer) {
+  function serve(name, answer, none) {
     if (name === 'index.html') {
       let page = readFileSync(new URL(name, APP), 'utf8');
       if (!page.includes(NO_CONNECTION)) throw new Error('the page of the package allows a connection');
@@ -38,9 +38,9 @@ export async function startProgram(t, { text = '', folders = {}, place = null, i
       return answer(200, page, { 'Content-Type': TYPES.html, 'X-Frame-Options': 'DENY' });
     }
     if (name === 'version.txt' && program.version) return answer(200, program.version, { 'Content-Type': TYPES.txt });
-    if (!/^[\w-]+\.\w+$/.test(name)) return answer(404);
+    if (!/^[\w-]+\.\w+$/.test(name)) return none();
     try { return answer(200, readFileSync(new URL(name, APP)), { 'Content-Type': TYPES[name.split('.').at(-1)] ?? 'text/plain' }); }
-    catch { return answer(404); }
+    catch { return none(); }
   }
 
   // What is wrong with the folder in use, for a request of the bookmarks.
@@ -59,12 +59,12 @@ export async function startProgram(t, { text = '', folders = {}, place = null, i
     const folder = program.folders[path];
     const error = !path.startsWith('/') ? 'relative' : !folder ? 'missing' : folder.isFile ? 'not-a-folder' : folder.canWrite === false ? 'not-writable'
       : folder.isApp ? 'app' : folder.link ? 'link' : null;
-    if (error) return fail(422, error, { folder: path });
+    if (error) return fail(422, error, { folder: path, ...(error === 'link' && { name: folder.link }) });
     if (!folder.bytes) {
       if (!start) return fail(409, 'no-bookmarks', { folder: path });
       folder.bytes = Buffer.alloc(0);
-      folder.rules ??= 'own';
     }
+    folder.rules ??= 'own';
     Object.assign(program, { folder: path, chosen: true });
     return json(200, info());
   }
@@ -74,14 +74,14 @@ export async function startProgram(t, { text = '', folders = {}, place = null, i
     const answer = (status, body = '', more = {}) => { response.writeHead(status, { 'Cache-Control': 'no-store', ...more }).end(body); };
     const json = (status, body) => answer(status, JSON.stringify(body), { 'Content-Type': 'application/json; charset=utf-8' });
     const fail = (status, error, more = {}) => json(status, { error, ...more });
-    const parts = [];
+    const none = () => fail(404, 'not-found'), parts = [];
     for await (const part of request) parts.push(part);
     const body = Buffer.concat(parts);
     program.log.push(`${method} ${address}`);
 
     if (!['localhost', '127.0.0.1'].includes(headers.host?.split(':')[0]) || !headers.host.endsWith(`:${program.port}`)) return fail(421, 'host');
-    if (!address.startsWith('/api/')) return serve(address.slice(1) || 'index.html', answer);
-    if (!program.isMounted) return answer(404);
+    if (!address.startsWith('/api/')) return serve(address.slice(1) || 'index.html', answer, none);
+    if (!program.isMounted) return none();
     if (headers['x-bookmark-manager'] !== program.value || ![undefined, 'same-origin'].includes(headers['sec-fetch-site'])
       || (method !== 'GET' && headers.origin !== `http://${headers.host}`)) return fail(403, 'refused');
     const { next } = program;
@@ -92,7 +92,7 @@ export async function startProgram(t, { text = '', folders = {}, place = null, i
       if (method === 'GET') return json(200, info());
       return method === 'PUT' && headers['content-type'] === 'application/json' ? changeFolder(body, fail, json) : fail(400, 'type');
     }
-    if (address !== '/api/bookmarks') return answer(404);
+    if (address !== '/api/bookmarks') return none();
     if (method === 'PUT') program.beforeSave?.();
     const wrong = fault();
     if (wrong) return fail(...wrong);

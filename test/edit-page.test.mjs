@@ -559,6 +559,7 @@ test('Another folder on the disk has no undo of the old one', async (t) => {
   assert.deepEqual(await page.run('[other.title, other.ariaLabel, other.textContent]'), ['Başka klasör seç. Açık klasör: “Yer imlerim”', 'Başka klasör seç. Açık klasör: “Yer imlerim”', 'Başka klasör seç']);
   await page.run(`window.old = folder; window.folder = Object.assign(Object.create(old), { name: 'İkinci', files: {} }); folder.put('bookmarks.jsonl', ${JSON.stringify(THREE)})`);
   await page.click('Başka klasör seç');
+  await page.click('Başka klasör seç'); // in the dialog
   await until(async () => (await page.run('other.title')).includes('“İkinci”'), 'the other folder');
   assert.deepEqual([await formOpen(page), await toast(page)], [false, '']);
   await page.run('sort.focus()');

@@ -14,13 +14,23 @@ For a security problem, follow [SECURITY.md](SECURITY.md) and open no issue.
 
 Clone the repository, and open `app/index.html` with Chrome or Edge. There is no build and nothing to install. Choose a new, empty folder for your test bookmarks.
 
+To run it with its local program, give it settings and a folder of its own, so that it never touches the ones of your installed app. Write a new folder in place of `/tmp/bookmark-test`:
+
+```bash
+node app/server/main.mjs setup --config /tmp/bookmark-test/config.json --folder /tmp/bookmark-test/bookmarks --port 8090
+node app/server/main.mjs serve --config /tmp/bookmark-test/config.json
+```
+
 ## Run the checks
 
-You need Node.js 22 or later, Git, and Google Chrome. Run this from the root of the repository. It takes about two minutes:
+You need Node.js 22 or later, Git, and Google Chrome. Run both from the root of the repository. They take about three minutes:
 
 ```bash
 node --test --test-concurrency=1 test/*.test.mjs
+node --test test/program/*.test.mjs
 ```
+
+With Docker, the first one also tests the container image. Without Docker, it skips that part.
 
 The tests find Chrome in its usual place on macOS. On another system, the variable `CHROME` names the program:
 
@@ -45,7 +55,7 @@ npm run build
 - Add or change a test for a change of what the app does.
 - Correct the documents that your change makes wrong. When a picture in them changes, make the pictures again with `node docs/pictures.mjs`, and never edit one by hand.
 - A text of the app is in English and in Turkish, both in `app/texts.js`. Most page tests find a button by its Turkish text, so correct them too.
-- A merge is a release. For a change in `app/`, `container/`, or the `Dockerfile`, raise the version in `app/version.txt` and add its notes to `CHANGELOG.md`. A check asks for the new version.
+- A merge is a release. For a change in `app/` or the `Dockerfile`, raise the version in `app/version.txt` and add its notes to `CHANGELOG.md`. A check asks for the new version.
 - Write the code comments, the documents, and the messages in English. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for the commit messages.
 - All checks must pass. They run for each pull request.
 

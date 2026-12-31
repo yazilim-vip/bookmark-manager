@@ -1,6 +1,6 @@
 # Scope and capabilities
 
-Bookmark Manager keeps the bookmarks of one person in a local file. The person browses and searches them in a web app, and a coding agent of their choice can add, edit, sort, or remove them in the same file.
+Bookmark Manager keeps the bookmarks of one person in a local file. The person browses and searches them in a web app, and a coding agent of their choice can find, add, edit, sort, or remove them from any project.
 
 ## The problem and the users
 
@@ -11,11 +11,11 @@ The product is for that person.
 ## What the product does not do
 
 - It has no browser extension.
-- It has no account, and no server that stores or sees a bookmark.
+- It has no account, and no server on another computer that stores or sees a bookmark. Its local program answers only to the same computer.
 - It does not sync bookmarks between computers. Each computer has its own file.
 - The app calls no AI provider. The user brings an agent, and the user decides which one may read the bookmarks.
 
-An agent sends what it reads to its own provider. For the bookmarks of a job, use an agent that the employer allows.
+An agent sends what it reads to its own provider, also the results of the tools. For the bookmarks of a job, use an agent that the employer allows.
 
 ## Capabilities
 
@@ -25,7 +25,9 @@ An agent sends what it reads to its own provider. For the bookmarks of a job, us
 - `edit-bookmarks`: add, edit, delete, and restore a bookmark on screen.
 - `bookmarklet-capture`: bring the open page into the app with a button in the bookmarks bar, without an extension. The app opens with the filled dialog, or, when it was opened as a file, the user pastes the page into it. The user confirms each save.
 - `interface-language`: show the app in English or in Turkish. It follows the language of the browser until the user chooses one.
-- `packaging`: run the app with a double click, from any static file server, or from its container image.
+- `local-program`: one program on the computer knows the bookmark folder, serves the app, and keeps other sites away.
+- `agent-tools`: an agent finds and changes the bookmarks with tools, from any project and without a path.
+- `packaging`: install the app with an agent, and run it with its program, in a container, from any static file server, or with a double click.
 
 The list is a map. The spec of a capability, in `openspec/specs/`, is the contract. Each spec is written with the first change that touches the capability.
 

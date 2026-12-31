@@ -17,11 +17,24 @@ const withoutCode = (text) => text.replace(/^```[^]*?^```$/gm, '').replace(/`[^`
 const picturesOf = (path) => Array.from(read(path).matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g), ([, text, target]) => ({ path, text, target, url: new URL(target, file(path)) }));
 
 test('The first visit', () => {
-  const readme = read('README.md'), [, forAgent] = read('docs/install.md').match(/```text\n([^`]+)```/);
-  assert.equal(picturesOf('README.md').length > 0, true);
-  for (const [name, text] of [['README.md', readme], ['docs/quick-start.md', read('docs/quick-start.md')]]) {
-    assert.ok(text.includes(`\`\`\`text\n${forAgent}\`\`\``), `${name} holds the text for an agent`);
-    assert.ok(text.includes(PACKAGE), `${name} says where the download is`);
+  assert.ok(picturesOf('README.md').length > 0);
+  assert.match(read('README.md'), /\]\(docs\/install\.md\)/, 'a link to the other ways');
+  assert.ok(read('docs/install.md').includes(PACKAGE), 'where the download is');
+});
+
+// The text stands alone, so that a person copies nothing else with it. A release holds the steps of its own version.
+test('Which steps the agent reads', () => {
+  const version = read('app/version.txt').trim(), address = `https://raw.githubusercontent.com/yazilim-vip/bookmark-manager/v${version}/app/INSTALL.md`;
+  const text = `\`\`\`text\nInstall or update Bookmark Manager for me. Read this file completely first, and follow its steps:\n${address}\n\`\`\`\n`;
+  for (const name of ['README.md', 'docs/install.md', 'docs/quick-start.md']) {
+    assert.equal(read(name).split(text).length, 2, `${name} holds the text for an agent once, with the version ${version}`);
+  }
+  for (const name of ['README.md', 'docs/quick-start.md']) {
+    assert.match(read(name).split(text)[1], /^\n\[[^\]]+\]\((docs\/)?install\.md\)/, `${name}: only a link after the text`);
+  }
+  for (const name of [...DOCUMENTS, 'site/pages.mjs']) {
+    for (const [found] of read(name).matchAll(/https:\S+INSTALL\.md/g)) assert.equal(found, address, name);
+    for (const [, tag] of read(name).matchAll(/ghcr\.io\/yazilim-vip\/bookmark-manager:([\d.]+)/g)) assert.equal(tag, version, name);
   }
 });
 
@@ -39,7 +52,7 @@ test('Follow the guide', () => {
     const bold = Array.from(withoutCode(read(path)).matchAll(/\*\*([^*]+)\*\*/g), ([, text]) => text);
     assert.deepEqual(bold.filter((text) => !known.has(text)), [], `${path}: a bold text that the English app does not have`);
   }
-  const steps = [['quick-start', '3. Choose a folder'], ['import'], ['find'], ['edit', 'Edit a bookmark'], ['edit', 'Undo a change'], ['save-a-page'], ['agent']];
+  const steps = [['quick-start', '2. Open the app'], ['your-data', 'Choose another folder'], ['install', 'With a double click'], ['import'], ['find'], ['edit', 'Edit a bookmark'], ['edit', 'Undo a change'], ['save-a-page'], ['agent']];
   for (const [name, title] of steps) {
     const page = read(`docs/${name}.md`), part = title ? page.split(/^## /m).find((text) => text.startsWith(`${title}\n`)) : page;
     assert.match(part ?? '', /!\[[^\]]+\]\(images\//, `${name}, ${title ?? 'the page'}: a picture`);
@@ -72,7 +85,7 @@ test('Each link to a file of the repository works', () => {
 test('An agent finds the pages', () => {
   const text = llms({ title: 'Bookmark Manager', summary: SUMMARY, notes: NOTES, groups: GROUPS, folder: fileURLToPath(file('docs/')) });
   assert.match(text, /^# Bookmark Manager\n\n> .+\n\n/, 'the start that llmstxt.org names');
-  const [, install] = read('docs/install.md').match(/(https:\S+INSTALL\.md)/);
+  const [install] = read('docs/install.md').match(/https:\S+INSTALL\.md/);
   assert.ok(text.includes(install), 'the steps to install the app');
   const listed = Array.from(text.matchAll(/^- \[[^\]]+\]\((?!https:)([^)]+)\): \S/gm), ([, name]) => `docs/${name}`);
   assert.deepEqual(listed.sort(), DOCUMENTS.filter((path) => path !== 'README.md').sort(), 'each document is in site/pages.mjs');

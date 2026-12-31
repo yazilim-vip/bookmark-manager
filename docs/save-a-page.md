@@ -17,17 +17,17 @@ You do this once.
 
 Click it on any page. The text below the button in your app says which of the two ways you have.
 
+When you open the app at an address such as <http://localhost:8080>:
+
+1. Click the button in the bookmarks bar. The app opens in a new tab with the filled dialog.
+2. Choose a **Folder**, and click **Save**.
+
 When you opened the app as a file, for example with a double click:
 
 1. Click the button in the bookmarks bar. A note says that the page was copied.
 2. Go back to the app, and click an empty place, so that no text field is active.
 3. Press `Ctrl+V`, or `Cmd+V` on a Mac. The dialog opens with the address and the title.
 4. Choose a **Folder**, and click **Save**.
-
-When you open the app at an address that starts with `http://` or `https://`:
-
-1. Click the button in the bookmarks bar. The app opens in a new tab with the filled dialog.
-2. Choose a **Folder**, and click **Save**.
 
 ## Without the button
 

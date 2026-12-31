@@ -2,8 +2,8 @@
 //
 //   node docs/pictures.mjs
 //
-// It starts the app as the page tests do, in headless Chrome and with a folder in memory, so no real bookmark can get
-// into a picture. It writes `docs/images/` only when each picture succeeded, and removes the pictures that it did not make.
+// It starts the app as the page tests do, in headless Chrome and with a stand-in for the local program that holds its
+// folders in memory. So no real bookmark and no real path can get into a picture. It writes `docs/images/` only when each picture succeeded, and removes the pictures that it did not make.
 // Each scene waits for what it shows, and all names, dates, and orders are fixed. So a second run gives the same view.
 import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { exportOf, folder } from '../test/export.mjs';
 import { load } from '../test/load.mjs';
-import { APP, fileOf, openApp, profile, until, withFile } from '../test/page.mjs';
+import { fileOf, openApp, profile, until } from '../test/page.mjs';
+import { startProgram } from '../test/program-stand-in.mjs';
 
 const IMAGES = new URL('images/', import.meta.url);
 const WIDTH = 1280, HEIGHT = 800;
@@ -70,8 +71,8 @@ function chromeExport() {
 const get = (id) => `document.getElementById('${id}')`;
 const pictures = new Map();
 
-async function start(t, { records = RECORDS, scheme = 'light', url = undefined } = {}) {
-  const page = await openApp(t, { url, languages: ['en-US', 'en'], width: WIDTH, setup: `folder.name = 'My bookmarks';${withFile(fileOf(...records))}` });
+async function start(t, { scheme = 'light', url = undefined } = {}) {
+  const page = await openApp(t, { url, languages: ['en-US', 'en'], width: WIDTH });
   await page.call('Page.bringToFront');
   await page.call('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: false });
   await page.call('Emulation.setScrollbarsHidden', { hidden: true });
@@ -80,11 +81,17 @@ async function start(t, { records = RECORDS, scheme = 'light', url = undefined }
   await page.run(`(() => { const sheet = new CSSStyleSheet(); sheet.replaceSync('* { caret-color: transparent !important }'); document.adoptedStyleSheets = [sheet]; })()`);
   return page;
 }
-async function openList(t, options) {
-  const page = await start(t, options);
-  await page.click(T.choose);
+// The app over the local program. `page.change` is a change by the tools, without the wait for the next look.
+async function openList(t, { records = RECORDS, ...options } = {}) {
+  const program = await startProgram(t, { text: fileOf(...records) }), page = await start(t, { url: program.url, ...options });
   await page.see('list');
-  return page;
+  return Object.assign(page, {
+    async change(text) {
+      program.put(text);
+      await page.run('window.before = out.firstChild; document.dispatchEvent(new Event("visibilitychange"))');
+      await until(() => page.run('before !== out.firstChild'), 'the new list');
+    },
+  });
 }
 const editForm = async (page, title) => {
   await page.run(`[...out.querySelectorAll('li')].find((li) => li.querySelector('a').href === ${JSON.stringify(urlOf(title))}).querySelector('.ic').click()`);
@@ -159,18 +166,24 @@ const scenes = [
     await picture(page, 'deleted-bookmarks');
   }],
   ['The dialog with the button for the bookmarks bar', async (t) => {
-    // As an opened file, because most users start the app with a double click. The text below the button differs.
-    const page = await openList(t, { url: new URL('index.html', APP).href });
+    // At an address, as the local program serves it. The text below the button differs for an opened file.
+    const page = await openList(t);
     await page.open(['Travel']);
     await page.run(`${get('add')}.click()`);
-    await shows(page, 'add-dialog', T.capture.copies);
+    await shows(page, 'add-dialog', T.capture.opens);
     await picture(page, 'add-dialog-with-button', await around(page, '#add-dialog', 24));
+  }],
+  ['The dialog for the bookmark folder', async (t) => {
+    const page = await openList(t);
+    await page.click(T.chooseOther);
+    await shows(page, 'place-dialog', T.place.stays);
+    await picture(page, 'folder-dialog', await around(page, '#place-dialog', 24));
   }],
   ['A change by an agent', async (t) => {
     const page = await openList(t);
     await page.open(LATER);
     await editForm(page, 'Kubernetes: Configure probes');
-    await page.agent(changed(({ title }) => title.startsWith('Kubernetes'), { folder: PLATFORM }));
+    await page.change(changed(({ title }) => title.startsWith('Kubernetes'), { folder: PLATFORM }));
     await page.open(PLATFORM);
     await until(async () => (await page.titles()).length === 5, 'the moved bookmarks');
     await shows(page, 'form', T.form.refreshed);
@@ -184,7 +197,7 @@ const scenes = [
     await editForm(page, title);
     await page.run(`${get('f-title')}.select()`);
     await page.type('Alerting rules, with examples');
-    await page.agent(changed((record) => record.title === title, { title: 'Writing alerting rules' }));
+    await page.change(changed((record) => record.title === title, { title: 'Writing alerting rules' }));
     await shows(page, 'form', T.form.keep);
     await picture(page, 'choice-after-agent');
   }],

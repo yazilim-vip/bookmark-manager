@@ -7,7 +7,7 @@ Keeps the bookmarks of one person in one local file that the app and a coding ag
 ## Requirements
 
 ### Requirement: The user chooses the bookmark folder
-The app SHALL keep all bookmarks in a folder that the user chooses. It SHALL create the bookmark file and the agent rules there when they are missing, and it SHALL change no other file in the folder.
+The app SHALL keep all bookmarks in one folder. With the local program, a default folder SHALL be in use until the user chooses another one. Without the program, the user SHALL choose the folder in the browser. The app SHALL create the bookmark file and the agent rules there when they are missing, and it SHALL change no other file in the folder.
 
 #### Scenario: An empty folder
 - **WHEN** the user chooses an empty folder and allows access
@@ -23,8 +23,12 @@ The app SHALL keep all bookmarks in a folder that the user chooses. It SHALL cre
 - **WHEN** the user closes the choice of a folder without a selection
 - **THEN** the app stays on the screen that was open, without an error
 
+#### Scenario: Without the local program
+- **WHEN** the user opens the app as a file or from another web server, and chooses a folder
+- **THEN** the app says that an agent cannot find this folder by itself, and offers a text for the agent with a place for the path
+
 ### Requirement: The app remembers the folder
-The app SHALL remember the chosen folder between visits. It SHALL store no bookmark in the browser.
+The app SHALL remember the chosen folder between visits: in the config of the local program, or in the browser without the program. It SHALL store no bookmark in the browser.
 
 #### Scenario: Permission is still valid
 - **WHEN** the user opens the app again and the browser still allows access
@@ -47,7 +51,7 @@ The app SHALL say why it cannot open or change the folder, and what the user can
 - **THEN** the app says that the folder did not open and offers to try again or to choose another folder
 
 #### Scenario: Unsupported browser
-- **WHEN** the browser cannot open a local folder
+- **WHEN** the browser cannot open a local folder, and the local program does not serve the app
 - **THEN** the app names the browsers that can
 
 #### Scenario: Read access only
@@ -146,7 +150,7 @@ When a record changed or disappeared after the app last showed it, the app SHALL
 - **THEN** the file keeps its last complete content, and the app says that the change is not saved
 
 ### Requirement: The folder tells an agent how to change bookmarks
-The `AGENTS.md` in the folder SHALL give the format of a record and the rules to add, edit, move, delete, and restore. It SHALL not depend on one agent or provider. The app SHALL never replace an `AGENTS.md` that exists.
+The `AGENTS.md` in the folder SHALL give the format of a record and the rules to add, edit, move, delete, and restore. It SHALL tell an agent that has the tools of the local program to use them. It SHALL not depend on one agent or provider. The app SHALL never replace an `AGENTS.md` that exists.
 
 #### Scenario: An agent follows the rules
 - **WHEN** an agent that knows only the folder is asked to add, move, and delete a bookmark
@@ -165,7 +169,7 @@ The `AGENTS.md` in the folder SHALL give the format of a record and the rules to
 - **THEN** the file stays unchanged, and the app says that an agent gets no bookmark rules in this folder
 
 ### Requirement: Bookmarks stay on the computer
-The app SHALL send no request to another site, except when the user opens a bookmark. It SHALL show the text of a bookmark as plain text.
+The app SHALL send no request to another site, except when the user opens a bookmark. Only the page that the local program serves SHALL send bookmarks, and only to that program on the same computer. In each other case, the page SHALL send no bookmark to any server. It SHALL show the text of a bookmark as plain text.
 
 #### Scenario: Use without a request
 - **WHEN** the user opens a folder and an agent changes a bookmark
@@ -174,6 +178,10 @@ The app SHALL send no request to another site, except when the user opens a book
 #### Scenario: Markup in a title
 - **WHEN** the title of a bookmark is `<img src=x onerror=alert(1)>`
 - **THEN** the app shows these characters and runs nothing
+
+#### Scenario: Another web server
+- **WHEN** a web server that is not the local program delivers the app
+- **THEN** that server gets no bookmark, and the rules of the page forbid each request in the background
 
 ### Requirement: The folder of the app is no place for bookmarks
 An update replaces the folder of the app. So the app SHALL start no bookmark file in the folder that holds its own files. Bookmarks that are in that folder already SHALL stay in reach.

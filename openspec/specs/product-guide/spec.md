@@ -7,11 +7,11 @@ Lets a person who does not know the product understand it, install it, and use i
 ## Requirements
 
 ### Requirement: Start from the README
-`README.md` SHALL say what the product is, who it is for, what it needs, and how to start, by hand and with an agent.
+`README.md` SHALL say what the product is, who it is for, what it needs, and how to start with an agent. The text for an agent SHALL stand alone, with nothing directly after it that a person could copy with it by mistake.
 
 #### Scenario: The first visit
 - **WHEN** a person opens the project page for the first time
-- **THEN** the page shows a picture of the app, the text for an agent ready to copy, and the steps to install by hand, without a click on another document
+- **THEN** the page shows a picture of the app, the text for an agent ready to copy, and a link to the other ways to install
 
 ### Requirement: Pages in the usual order
 The documents for a user SHALL have an introduction, a quick start, an installation page, one page for each topic, troubleshooting, and a FAQ. The site SHALL show them in this order, and the documents for a developer after them.

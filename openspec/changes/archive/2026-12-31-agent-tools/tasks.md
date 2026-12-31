@@ -4,12 +4,12 @@ No task starts before the owner merged this plan.
 
 ## 1. The systems
 
-- [ ] 1.1 Run the tests of the program on Windows, macOS, and Linux in `.github/workflows/checks.yml`, first with a small program that listens, writes a file, and starts a process with an empty environment. Check: all three systems pass, and a fault on one of them fails "Tests of the app".
+- [x] 1.1 Run the tests of the program on Windows, macOS, and Linux in `.github/workflows/checks.yml`, first with a small program that listens, writes a file, and starts a process with an empty environment. Check: all three systems pass, and a fault on one of them fails "Tests of the app".
 
 ## 2. The program
 
 - [x] 2.1 Write the config and the places of the files. Check: a test covers each scenario of "The files have standard places", with the page and the tools started with different variables.
-- [ ] 2.2 Write the access to the file with the rules of `app/format.js` and `app/edit.js`, the lock, and the safe save. Check: a test covers each scenario of "Changes at the same time lose nothing", with real processes on all three systems.
+- [x] 2.2 Write the access to the file with the rules of `app/format.js` and `app/edit.js`, the lock, and the safe save. Check: a test covers each scenario of "Changes at the same time lose nothing", with real processes on all three systems.
 - [x] 2.3 Write the web part. Check: a test covers each scenario of "Other sites cannot reach the bookmarks", and the ones about a page of another site run in Chrome.
 - [x] 2.4 Write the tools and the command `check`. Check: a test covers each scenario of `agent-tools` except the ones with a real agent.
 

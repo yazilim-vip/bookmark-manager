@@ -15,7 +15,16 @@ const site = docsSite({
   start: 'introduction.md',
   // A document that pages.mjs does not name goes to the last group.
   sidebar: GROUPS.map((group) => ({...group, fallback: group === GROUPS.at(-1)})),
-  themeConfig: {navbar: {items: [{href: PROJECT, label: 'GitHub', position: 'right'}]}},
+  themeConfig: {
+    announcementBar: {
+      id: 'privacy',
+      content: 'Your bookmarks stay on your computer. No telemetry, no account, no server. <a href="/privacy/">See how, and check it yourself</a>',
+      backgroundColor: '#b3261e',
+      textColor: '#ffffff',
+      isCloseable: false,
+    },
+    navbar: {items: [{href: PROJECT, label: 'GitHub', position: 'right'}]},
+  },
 });
 
 // llms.txt and the other files for agents and search engines.

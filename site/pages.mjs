@@ -3,7 +3,7 @@
 export const PROJECT = 'https://github.com/yazilim-vip/bookmark-manager';
 export const PACKAGE = `${PROJECT}/releases/latest/download/bookmark-manager.zip`;
 
-export const SUMMARY = 'Bookmark Manager is a local bookmark manager without a browser extension. It keeps the bookmarks in one file in a folder on the computer of the user. The user finds and changes them in a web app, and a coding agent can change them in the same file.';
+export const SUMMARY = 'Bookmark Manager is a local bookmark manager that a coding agent can use. It keeps the bookmarks in one file in a folder on the computer of the user. The user finds and changes them in a web app, and the agent changes them in the same file. It needs no browser extension and has no telemetry.';
 
 export const NOTES = `To install or update the app for a user, read this file completely first, and follow its steps: https://raw.githubusercontent.com/yazilim-vip/bookmark-manager/main/app/INSTALL.md
 
@@ -12,8 +12,8 @@ export const NOTES = `To install or update the app for a user, read this file co
 - Never write a bookmark into the folder \`app\`, because an update replaces it.`;
 
 export const GROUPS = [
-  {label: 'Getting started', docs: ['introduction', 'quick-start', 'install']},
-  {label: 'Using the app', docs: ['import', 'find', 'edit', 'folders', 'save-a-page', 'agent', 'shortcuts', 'language', 'your-data']},
+  {label: 'Getting started', docs: ['introduction', 'quick-start', 'install', 'agent', 'privacy']},
+  {label: 'Using the app', docs: ['import', 'find', 'edit', 'folders', 'save-a-page', 'shortcuts', 'language', 'your-data']},
   {label: 'Help', docs: ['troubleshooting', 'faq']},
   {label: 'Development', docs: ['overview', 'architecture'], links: [{label: 'Design rules', href: `${PROJECT}/blob/main/docs/design/design-rules.md`}]},
 ];

@@ -84,9 +84,13 @@ const Page = (() => {
     return true;
   }
 
+  // Why the program saved nothing, or undefined when nobody knows.
+  const failure = ({ error }) => Texts.program.notSaved[error?.code];
+
   // Why a change is not saved.
-  function reason({ status, field: name, value, record, folder }) {
+  function reason({ status, field: name, value, record, folder, error }) {
     const texts = Texts.notSaved;
+    if (status === 'failed') return failure({ error }) ?? texts.failed;
     if (status === 'exists') return texts.exists(record.title.trim() || Format.site(record.url), pathText(record.folder));
     if (status === 'folder-exists') return texts['folder-exists'](pathText(folder));
     if (status === 'gone') return texts['folder-gone'];
@@ -95,5 +99,16 @@ const Page = (() => {
     return texts.changed(Array.isArray(value) ? pathText(value) : `“${value ?? ''}”`);
   }
 
-  return { $, el, icon, button, iconButton, field, tell, pathText, letterOf, colour, fillFolders, NEW, openChoice, reason };
+  // A text that the user takes to another place, with a button that copies it.
+  function given(text, label) {
+    const said = el('span', { className: 'msg', role: 'status' });
+    const copy = async () => {
+      let isCopied = true;
+      try { await navigator.clipboard.writeText(text); } catch { isCopied = false; }
+      said.textContent = isCopied ? Texts.place.copied : Texts.place.notCopied;
+    };
+    return el('div', { className: 'given' }, el('p', { tabIndex: 0 }, text), el('div', {}, button(label, copy), said));
+  }
+
+  return { $, el, icon, button, iconButton, field, tell, pathText, letterOf, colour, fillFolders, NEW, openChoice, failure, reason, given };
 })();

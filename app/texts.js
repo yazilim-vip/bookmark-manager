@@ -22,6 +22,11 @@ const Turkish = {
       text: () => 'Chrome bu klasöre erişime izin vermedi. Dosyan değişmedi.',
       points: ['İzni yanlışlıkla reddettiysen yeniden dene.', 'Chrome\'u şirketin yönetiyorsa klasör erişimi kapalı olabilir. Agent\'ın dosyayı yine de düzenleyebilir.'],
     },
+    app: {
+      title: 'Bu, uygulamanın kendi klasörü',
+      text: (name) => `“${name}” klasöründe uygulamanın dosyaları var. Güncelleme bu klasörü değiştirir ve içindeki yer imlerini silebilir. Hiçbir şey oluşturulmadı.`,
+      points: ['Yer imlerin için bu klasörün dışında yeni bir klasör oluştur ve yeni klasörü seç.'],
+    },
     gone: {
       title: 'Klasör bulunamadı',
       text: (name) => `“${name}” klasörü taşınmış veya silinmiş. Hiçbir şey oluşturulmadı.`,
@@ -110,6 +115,10 @@ const Turkish = {
   readOnly: {
     title: 'Yalnızca okuyabiliyorsun.',
     text: 'Chrome bu klasöre yazmaya izin vermiyor. Agent\'ın dosyayı değiştirirse burada görürsün.',
+  },
+  appFolder: {
+    title: 'Yer imlerin uygulamanın klasöründe duruyor.',
+    text: 'Güncelleme onları silebilir. bookmarks.jsonl ve AGENTS.md dosyalarını bu klasörün dışında yeni bir klasöre kopyala, sonra burada yeni klasörü seç.',
   },
   foreignRules: {
     title: 'Agent bu klasörde yer imi kurallarını bulamaz.',
@@ -230,6 +239,11 @@ const English = {
       text: () => 'Chrome did not allow access to this folder. Your file has not changed.',
       points: ['If you blocked access by mistake, try again.', 'If your company manages Chrome, folder access may be turned off. Your agent can still edit the file.'],
     },
+    app: {
+      title: 'This is the folder of the app',
+      text: (name) => `The folder “${name}” holds the files of the app. An update replaces this folder, and can delete bookmarks in it. Nothing was created.`,
+      points: ['Make a new folder for your bookmarks outside of this one, and choose it.'],
+    },
     gone: {
       title: 'Folder not found',
       text: (name) => `The folder “${name}” was moved or deleted. Nothing was created.`,
@@ -318,6 +332,10 @@ const English = {
   readOnly: {
     title: 'You can only read.',
     text: 'Chrome does not allow the app to write to this folder. When your agent changes the file, you will see it here.',
+  },
+  appFolder: {
+    title: 'Your bookmarks are in the folder of the app.',
+    text: 'An update can delete them. Copy the files bookmarks.jsonl and AGENTS.md into a new folder outside of this one, and choose that folder here.',
   },
   foreignRules: {
     title: 'Agents won\'t find the bookmark rules in this folder.',

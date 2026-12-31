@@ -79,6 +79,17 @@ const Folder = (() => {
 
     const exists = () => dir.keys().next().then(() => true, (error) => orNull(error) !== null);
 
+    const has = (name) => dir.getFileHandle(name).then(() => true, (error) => {
+      if (error.name === 'NotFoundError' || error.name === 'TypeMismatchError') return false;
+      throw error;
+    });
+    // Whether this is the folder of the app itself. An update replaces that folder, with everything in it.
+    async function isApp() {
+      for (const name of ['index.html', 'format.js', 'folder.js']) if (!(await has(name))) return false;
+      return true;
+    }
+    const hasBookmarks = () => has(FILE);
+
     // Creates the missing files. An existing file stays as it is.
     async function prepare(canWrite, rules) {
       let foreignRules = false, handle = null;
@@ -132,7 +143,7 @@ const Folder = (() => {
       return last;
     }
 
-    return { exists, prepare, read, save };
+    return { exists, isApp, hasBookmarks, prepare, read, save };
   }
 
   return { isSupported, choose, remembered, remember, access, store };

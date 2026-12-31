@@ -280,10 +280,14 @@ async function tour(t, T, options, visit) {
     await screens.look();
     await screens.see('gone');
     await screens.stop('gone');
+    await screens.run('folder.gone = false; for (const name of ["index.html", "format.js", "folder.js"]) folder.put(name, "app"); delete folder.files["bookmarks.jsonl"]');
+    await screens.click(T.choose);
+    await screens.see('app');
+    await screens.stop('the folder of the app');
     return screens;
   });
   await part('the notices, and the app that can only read', async (t) => {
-    const reader = await open(t, 'half\n', { setup: 'folder.permission.readwrite = "denied"; folder.put("AGENTS.md", "mine");' });
+    const reader = await open(t, 'half\n', { setup: 'folder.permission.readwrite = "denied"; for (const name of ["AGENTS.md", "index.html", "format.js", "folder.js"]) folder.put(name, "mine");' });
     await reader.run('document.querySelector("summary").click()');
     await reader.stop('the notices');
     await reader.agent('half\nline\n');

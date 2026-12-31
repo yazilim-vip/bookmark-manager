@@ -1,6 +1,6 @@
 # Work with your agent
 
-The app puts a file `AGENTS.md` into your bookmark folder. It tells an agent how the bookmarks are stored, what it may change, and how to check its work. The app itself calls no agent.
+Your coding agent can add, sort, tag, move, and delete your bookmarks. It needs no plugin and no skill, because the app puts the rules for it into your bookmark folder. The app itself calls no agent.
 
 An agent sends what it reads to the company that runs its AI. Use an agent that may see your bookmarks. For the bookmarks of your job, take one that your employer allows.
 
@@ -25,6 +25,25 @@ Find bookmarks that are in the wrong folder. Show me a plan first, and wait for 
 ```text
 Give each bookmark without tags one to three tags. Use the tags that I have already.
 ```
+
+## How the agent knows what to do
+
+The app makes the file `AGENTS.md` in your bookmark folder. The file says how the bookmarks are stored, what the agent may change, and how it checks its work. Many coding agents read a file with this name by themselves when they start in the folder. For another agent, say it in your first message:
+
+```text
+Read AGENTS.md in this folder first, and follow it.
+```
+
+## Use it from any folder
+
+An agent that works in another project does not know where your bookmarks are. Put these lines into the personal instructions of your agent, the file or the setting that it reads in each session. Write the path of your own folder:
+
+```text
+My bookmarks are in the folder <path of my bookmark folder>.
+Before you read or change them, read the file AGENTS.md in that folder, and follow it.
+```
+
+Then you can say "Save this page to my bookmarks" in the middle of other work. The agent can ask for your permission first, because the folder is outside of the project.
 
 ## See the change in the app
 

@@ -225,14 +225,17 @@ test('The entry for Windows starts the program, also again after an update', { s
   mkdirSync(join(start.path, '..'), { recursive: true });
   writeFileSync(start.path, start.content);
   const execute = ([program, ...args]) => execFileSync(program, args, { env: pc.env, stdio: 'ignore', windowsHide: true, timeout: 30000 });
-  t.after(() => execute(stop));
   const answers = () => until(() => whoHas(port).then((found) => found?.isApp && found.place === pc.setup.folder), 'start of the program');
-  execute(start.activate);
-  await answers();
-  const { value } = await openPage(port);
-  for (const command of start.restart) execute(command);
-  await answers();
-  assert.notEqual((await openPage(port)).value, value, 'a new program');
+  // Not in t.after: that would run after the one of install(), which removes the config that this command reads.
+  try {
+    execute(start.activate);
+    await answers();
+    const { value } = await openPage(port);
+    for (const command of start.restart) execute(command);
+    await answers();
+    assert.notEqual((await openPage(port)).value, value, 'a new program');
+  } finally { execute(stop); }
+  assert.equal(await whoHas(port), null, 'the command stop ended it');
 });
 
 test('The installation only prints the entry for the start', async (t) => {

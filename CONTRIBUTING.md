@@ -45,7 +45,7 @@ npm run build
 - Add or change a test for a change of what the app does.
 - Correct the documents that your change makes wrong. When a picture in them changes, make the pictures again with `node docs/pictures.mjs`, and never edit one by hand.
 - A text of the app is in English and in Turkish, both in `app/texts.js`. Most page tests find a button by its Turkish text, so correct them too.
-- Leave `app/version.txt` and `CHANGELOG.md` as they are. A maintainer changes them for a release.
+- A merge is a release. For a change in `app/`, `container/`, or the `Dockerfile`, raise the version in `app/version.txt` and add its notes to `CHANGELOG.md`. A check asks for the new version.
 - Write the code comments, the documents, and the messages in English. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for the commit messages.
 - All checks must pass. They run for each pull request.
 

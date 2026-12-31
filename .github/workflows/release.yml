@@ -1,7 +1,10 @@
-# Makes the release of the version in app/version.txt. Only a person with write access can start it, on main.
+# Each merge into main runs this. When app/version.txt holds a version without a release, it makes the release.
+# The start by hand does the same. It is for a run that GitHub lost.
 name: Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,8 +15,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  checks:
+  version:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A question that fails stops the run, so it never counts as "no release".
+      - id: version
+        run: |
+          tag="v$(cat app/version.txt)"
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')"
+          if grep -qxF "$tag" <<< "$tags"; then
+            echo "::notice::$tag has a release already, so this run makes none."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  checks:
+    needs: version
+    if: needs.version.outputs.new == 'true'
     uses: ./.github/workflows/checks.yml
 
   release:

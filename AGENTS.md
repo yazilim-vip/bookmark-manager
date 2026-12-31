@@ -111,7 +111,7 @@ The workflows are in `.github/workflows/`:
 |------|--------------|--------------|
 | `checks.yml` | Each pull request, each release, and by hand | Runs all tests, and builds the site. It can only read |
 | `site.yml` | Each push to `main`, and by hand | Builds the site and publishes it |
-| `release.yml` | Only by hand, on `main` | Runs the checks, makes the release, and publishes the image |
+| `release.yml` | Each push to `main` | When the version has no release: runs the checks, makes the release, and publishes the image |
 
 Pin each action to a full commit, with its version in a comment. Never use `pull_request_target`, because it gives the code of a stranger the rights of `main`. Never put an expression `${{ }}` with data from outside into a `run` line: pass it with `env`.
 
@@ -129,10 +129,10 @@ A release is a tag with one file, `bookmark-manager.zip`. It holds the folder `a
 | `docs/install.md` | The same for a person, and the other ways to run the app |
 | `scripts/release.mjs` | Makes the package and the notes, and with `--publish` the release |
 
-1. Raise the version in `app/version.txt` and add its notes to `CHANGELOG.md`, in one pull request. Take a new minor version for a new function, and a new patch version for a repair.
+1. Raise the version in `app/version.txt` and add its notes to `CHANGELOG.md` in the pull request that changes the app. The check "Tests of the app" fails without a new version. Take a new minor version for a new function, and a new patch version for a repair.
 2. Check that the pictures and the pages for a user show the app as it is now. Correct them in the same pull request.
 3. To see the package and the notes before the release, run `node scripts/release.mjs <folder>` with a folder outside of the repository. It takes the files of the last commit, and needs no network.
-4. After the merge, a person with write access starts the workflow "Release" on `main`. An agent asks that person first, and names the version and the changes. The workflow stops when the version has a release already, or no notes.
+4. The merge makes the release. So name the version in the pull request. The workflow "Release" does nothing when the version has a release already, and it fails when the version has no notes. When a job fails, run the failed job again.
 5. Download the package from the address above. Check that it holds only the `app` folder, with the right version.
 
 After a change of `app/INSTALL.md`, test it with a fresh agent that knows only the text for the user: an install, an update, and an `app` folder that holds a `bookmarks.jsonl`. Compare the files with a script, because the report of the agent is no proof.

@@ -7,7 +7,7 @@ An agent sends what it reads to the company that runs its AI. Use an agent that 
 ## Give it a task
 
 1. Start your coding agent in your bookmark folder. In most agents, you open the folder as a project, or go to the folder in a terminal and start the agent there.
-2. When it does not read `AGENTS.md` by itself, tell it to read that file first.
+2. Many agents read the file `AGENTS.md` in the folder by themselves. When yours does not, tell it: "Read AGENTS.md in this folder first, and follow it."
 3. Say what you want. Copy one of these requests, and change the words:
 
 ```text
@@ -26,14 +26,6 @@ Find bookmarks that are in the wrong folder. Show me a plan first, and wait for 
 Give each bookmark without tags one to three tags. Use the tags that I have already.
 ```
 
-## How the agent knows what to do
-
-The app makes the file `AGENTS.md` in your bookmark folder. The file says how the bookmarks are stored, what the agent may change, and how it checks its work. Many coding agents read a file with this name by themselves when they start in the folder. For another agent, say it in your first message:
-
-```text
-Read AGENTS.md in this folder first, and follow it.
-```
-
 ## Use it from any folder
 
 An agent that works in another project does not know where your bookmarks are. Put these lines into the personal instructions of your agent, the file or the setting that it reads in each session. Write the path of your own folder:
@@ -44,6 +36,10 @@ Before you read or change them, read the file AGENTS.md in that folder, and foll
 ```
 
 Then you can say "Save this page to my bookmarks" in the middle of other work. The agent can ask for your permission first, because the folder is outside of the project.
+
+## How the agent knows what to do
+
+The app writes the file `AGENTS.md` when you choose the folder for the first time. It says how the bookmarks are stored, what the agent may change, and how it checks its work. You can [read the rules](https://github.com/yazilim-vip/bookmark-manager/blob/main/app/rules.js) before you start. The app cannot force an agent to follow them, so look at the result of a large change.
 
 ## See the change in the app
 

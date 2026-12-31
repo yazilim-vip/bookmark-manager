@@ -18,8 +18,8 @@ const site = docsSite({
   themeConfig: {
     announcementBar: {
       id: 'privacy',
-      content: 'Your bookmarks stay on your computer. No telemetry, no account, no server. <a href="/privacy/">See how, and check it yourself</a>',
-      backgroundColor: '#b3261e',
+      content: 'The app sends your bookmarks to nobody. No telemetry, no account. <a href="/privacy/">Check it yourself, and read what an agent sends</a>',
+      backgroundColor: '#2447d8',
       textColor: '#ffffff',
       isCloseable: false,
     },

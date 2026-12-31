@@ -6,7 +6,7 @@ Bookmark Manager keeps the bookmarks of one person in a local file. The person b
 
 On a computer that a company manages, a person often cannot install a browser extension. The bookmarks of the browser alone are slow to sort by hand. The person also wants all data to stay on that computer.
 
-The product is for that person. The first user is the owner of the product.
+The product is for that person.
 
 ## What the product does not do
 
@@ -16,15 +16,6 @@ The product is for that person. The first user is the owner of the product.
 - The app calls no AI provider. The user brings an agent, and the user decides which one may read the bookmarks.
 
 An agent sends what it reads to its own provider. For the bookmarks of a job, use an agent that the employer allows.
-
-## The first usable version
-
-A user can:
-
-1. choose a folder for the bookmarks,
-2. import the bookmarks of Chrome,
-3. find a bookmark by browsing or searching,
-4. ask an agent to change the bookmarks, and see the change in the app.
 
 ## Capabilities
 

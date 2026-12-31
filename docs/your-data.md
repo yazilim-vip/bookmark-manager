@@ -8,8 +8,6 @@ Your bookmarks are in the folder that you chose, and nowhere else. The app has n
 | `AGENTS.md` | The rules for an agent that changes the file |
 | `bookmarks.backup-….jsonl` | A copy that an agent made before a large change. Delete it when you do not need it |
 
-The browser remembers only which folder and which language you chose.
-
 ## Make a backup
 
 The app makes no backup. Copy your bookmark folder to another place when you want one.

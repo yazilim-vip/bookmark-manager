@@ -9,15 +9,15 @@ Bookmark Manager is the bookmark manager that your coding agent can use. It keep
 Tell your agent what you want, for example:
 
 ```text
-Find bookmarks that are in the wrong folder. Show me a plan first, and wait for my answer.
+Move all bookmarks about Kubernetes into the folder Work / Platform.
 ```
 
-The app shows the change after a few seconds. The agent needs no plugin, no API key, and no setup: the app puts the rules for it into your bookmark folder. It works with the agent of your choice. [Work with your agent](agent.md) shows how to start.
+The app shows the change after a few seconds. You install nothing into the agent, because the app puts the rules for it into your bookmark folder. It works with the agent of your choice. [Work with your agent](agent.md) shows how to start.
 
 ## Features
 
 - Local: no account, no server, and no browser extension. The bookmarks stay in a folder that you choose.
-- Private: no telemetry. The app sends nothing, and [you can check it](privacy.md).
+- Private: no telemetry. The app sends nothing, and [you can check it](privacy.md). An agent that you use sends what it reads to the company that runs its AI.
 - Import: bring the bookmarks of Chrome in, [with their folders](import.md).
 - Search: find a bookmark by any word in it, or [by its folder](find.md).
 - Edit: add, change, move, and delete bookmarks, and [undo it](edit.md).
@@ -27,6 +27,10 @@ The app shows the change after a few seconds. The agent needs no plugin, no API 
 ## What you need
 
 Chrome or Edge on a computer with macOS, Windows, or Linux. You need no administrator rights.
+
+## What it does not do
+
+It does not sync between computers, and it has no export for a browser. It does not run in Firefox, in Safari, or on a phone.
 
 ## Where to begin
 

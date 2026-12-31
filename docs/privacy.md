@@ -1,6 +1,6 @@
 # Privacy and on-premises use
 
-Your bookmarks stay on your own computer. The app has no telemetry, no account, and no server that gets your data. A company can run all of it inside its own network.
+The app sends your bookmarks to nobody. It has no telemetry, no account, and no server that gets your data. A company can run all of it inside its own network. When you use a coding agent, that agent sends what it reads to the company that runs its AI.
 
 ## What the app sends
 
@@ -13,7 +13,7 @@ Nothing. The app sends no bookmark, no usage data, and no error report. It also 
 | What does the browser keep? | Which folder and which language you chose |
 | What does a server see, when I use one? | That the browser loads the files of the app. It gets no bookmark |
 
-The page also forbids itself to contact a server. The first lines of `app/index.html` hold a rule for the browser, a content security policy. With `connect-src 'none'`, the browser blocks each request that a script of the page tries to send.
+The page also holds a rule for the browser, a content security policy, in the first lines of `app/index.html`. With `connect-src 'none'`, a script of the page cannot send data in the background, not even to the server that delivered the app. The rule also blocks forms, and pictures and scripts from other sites. Another site opens only when you open a bookmark.
 
 ## Check it yourself
 
@@ -41,4 +41,9 @@ The app needs no connection to the internet and no licence server. Choose one wa
 
 With each way, the bookmarks of a person stay in the folder of that person. The server holds only the app.
 
-An administrator can forbid a page to write into folders. [Architecture](architecture.md) names the browser policies that the app depends on.
+### For a review
+
+- The licence is [MIT](https://github.com/yazilim-vip/bookmark-manager/blob/main/LICENSE).
+- The app has no dependency: it is plain HTML, CSS, and JavaScript without a build.
+- [SECURITY.md](https://github.com/yazilim-vip/bookmark-manager/blob/main/SECURITY.md) says how to report a security problem. Only the latest release gets a repair.
+- An administrator can forbid a page to write into folders. The browser policies that the app depends on are in [Architecture](architecture.md#what-a-managed-chrome-can-block).

@@ -1,6 +1,6 @@
 # Quick start
 
-From nothing to your own bookmarks in the app, in five steps. You need Chrome or Edge on your computer.
+From nothing to your own bookmarks in the app, in six steps. The last one is optional. You need Chrome or Edge on your computer.
 
 ## 1. Get the app
 
@@ -48,8 +48,21 @@ The app now says **No bookmarks yet**. It made two files in the folder: `bookmar
 
 Press `/`, type a word, and press `Enter`. The first result opens in a new tab.
 
+## 6. Let your agent sort them
+
+This step is optional. An agent sends what it reads to the company that runs its AI, so use one that may see your bookmarks.
+
+1. Leave the app open, and start your coding agent in your bookmark folder.
+2. Give it this text:
+
+```text
+Read AGENTS.md in this folder first, and follow it. Find bookmarks that are in the wrong folder. Show me a plan first, and wait for my answer.
+```
+
+3. Agree to the plan, or change it. The app shows the result after a few seconds.
+
 ## Next steps
 
 - [Save the open page](save-a-page.md) with one button in the bookmarks bar
 - [Add and edit bookmarks](edit.md), and [make folders](folders.md)
-- [Work with your agent](agent.md): let it sort what you imported
+- [Work with your agent](agent.md): more requests, and how to use it from another project

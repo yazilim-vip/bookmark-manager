@@ -1,6 +1,7 @@
 'use strict';
 
-// The access to the bookmark folder. No other file reads or writes the folder.
+// The access to the bookmark folder in the browser, for the app without the local program. With the program, remote.js
+// has the same functions. No other file reads or writes the folder.
 const Folder = (() => {
   const FILE = 'bookmarks.jsonl', RULES = 'AGENTS.md', TRIES = 5;
 
@@ -33,7 +34,12 @@ const Folder = (() => {
       };
     });
   }
-  const remembered = () => database('readonly', (s) => s.get('chosen'));
+  // A question for the folder makes no database, because the app with the program stores nothing here.
+  async function remembered() {
+    const all = await indexedDB.databases?.();
+    if (all && !all.some(({ name }) => name === 'bookmark-manager')) return undefined;
+    return database('readonly', (s) => s.get('chosen'));
+  }
   const remember = (handle) => database('readwrite', (s) => s.put(handle, 'chosen'));
 
   // Returns 'write', 'read', 'ask' (only the user can allow it), or 'none'.

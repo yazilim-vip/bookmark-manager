@@ -10,8 +10,52 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Tests of the app
+  # The local program runs on the computer of the user, so each system tests it.
+  program:
+    name: Program on ${{ matrix.system }} with Node.js ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu-24.04, node: 22 }
+          - { system: ubuntu-24.04, node: 24 }
+          - { system: macos-15, node: 22 }
+          - { system: windows-2025, node: 22 }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        # PowerShell does not turn the pattern of the test files into their names.
+        shell: bash
+    steps:
+      # The package holds the files without a change of their line ends, so the tests on Windows get the same ones.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test test/program/*.test.mjs
+      # The commands as a person types them, with the variables and the shell of the system.
+      - name: Install, start, check, and stop in a new home folder
+        run: |
+          home="$(node -p 'fs.mkdtempSync(path.join(os.tmpdir(), "my home "))')"
+          export HOME="$home" USERPROFILE="$home" APPDATA="$home/AppData/Roaming" LOCALAPPDATA="$home/AppData/Local"
+          unset XDG_CONFIG_HOME XDG_DATA_HOME
+          node app/server/main.mjs setup --port 18080 | tee setup.json
+          config="$(node -p 'JSON.parse(fs.readFileSync("setup.json")).config')"
+          node app/server/main.mjs serve --config "$config" &
+          for _ in $(seq 30); do
+            if node app/server/main.mjs check --config "$config" > /dev/null; then break; fi
+            sleep 1
+          done
+          node app/server/main.mjs check --config "$config"
+          node app/server/main.mjs stop --config "$config"
+          wait "$!"
+
+  app:
+    name: Pages, package, and image
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -23,7 +67,7 @@ jobs:
       - name: A change of the app has a new version
         if: github.event_name == 'pull_request'
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- app Dockerfile container && git diff --quiet HEAD^1 HEAD -- app/version.txt; then
+          if ! git diff --quiet HEAD^1 HEAD -- app Dockerfile .dockerignore && git diff --quiet HEAD^1 HEAD -- app/version.txt; then
             echo "::error file=app/version.txt::This change reaches the users with the merge. Raise the version, and add its notes to CHANGELOG.md."
             exit 1
           fi
@@ -34,6 +78,22 @@ jobs:
       - run: node --test --test-concurrency=1 test/*.test.mjs
         env:
           CHROME: /usr/bin/google-chrome
+
+  # The protection of main asks for this name. A job that is skipped counts there as passed. So this one always runs, and
+  # it fails when one of the others did not succeed.
+  test:
+    name: Tests of the app
+    needs: [program, app]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "Program on three systems: $PROGRAM. Pages, package, and image: $APP."
+          test "$PROGRAM" = success && test "$APP" = success
+        env:
+          PROGRAM: ${{ needs.program.result }}
+          APP: ${{ needs.app.result }}
 
   site:
     name: Build of the site

@@ -1,10 +1,11 @@
 'use strict';
 
-// The dialogs for a new bookmark, and for a new or a changed folder. The form of a dialog stays open with its text
-// until the save succeeds.
+// The dialogs for a new bookmark, for a new or a changed folder, and for the place of the bookmark folder on the disk.
+// The form of a dialog stays open with its text until the save succeeds.
 //
-// start(host) connects them to the app. `host` gives act(change, options), browse(), and place(), the open folder.
-// It hears closed() after each dialog.
+// start(host) connects them to the app. `host` gives act(change, options), browse(), and place(), the open folder. For the
+// folder on the disk, it gives handle(), choose() for the choice in the browser, and change(path, start) for the program,
+// which returns the problem or null. It hears closed() after each dialog.
 const Dialogs = (() => {
   const { $, el, button, field, tell } = Page;
   const oneLine = (text) => text.trim().replace(/\s+/g, ' ');
@@ -20,7 +21,9 @@ const Dialogs = (() => {
   // The button that opened the dialog can be a new one since then.
   function onClose() {
     const { activeElement } = document;
-    if (!document.querySelector('dialog[open]') && (activeElement === document.body || !activeElement.checkVisibility())) ($(opener) ?? $('add')).focus();
+    if (!document.querySelector('dialog[open]') && (activeElement === document.body || !activeElement.checkVisibility())) {
+      [$(opener), $('add'), $('q'), $('full').querySelector('button')].find((e) => e?.checkVisibility())?.focus();
+    }
     host.closed();
   }
 
@@ -37,7 +40,7 @@ const Dialogs = (() => {
       if (result.status === 'saved') await options.after?.(result);
       else if (result.status === 'unchanged') dialog.close();
       else if (dialog.open) {
-        tell(input, result.status === 'failed' ? Texts.edit.failed : Page.reason(result), true);
+        tell(input, result.status === 'failed' ? Page.failure(result) ?? Texts.edit.failed : Page.reason(result), true);
         input.focus();
       }
     } finally { saving = false; }
@@ -161,15 +164,82 @@ const Dialogs = (() => {
     });
   }
 
+  // The place of the bookmark folder
+
+  let question = null; // the path of a folder without bookmarks, while the dialog asks about it
+
+  function showPlace() {
+    drawPlace();
+    open($('place-dialog'));
+    ($('p-path') ?? $('place-dialog').querySelector('button')).focus();
+  }
+
+  function fillPlace(title, parts, ...actions) {
+    $('place-form').replaceChildren(el('h2', { id: 'place-title' }, title), ...parts, el('div', { className: 'end' }, ...actions));
+  }
+
+  function drawPlace(path = '') {
+    const { title, now, open: openText, copyPath, copyText, path: label, stays, change, inContainer, forContainer, notFound, forAgent } = Texts.place;
+    const { name, place, canChange } = host.handle();
+    const p = (text) => el('p', {}, text), close = button(Texts.place.close, () => $('place-dialog').close());
+    question = null;
+    if (!Remote.isOn) {
+      const choose = button(Texts.chooseOther, () => { $('place-dialog').close(); host.choose(); }, 'btn go');
+      fillPlace(title, [p(openText(name)), p(notFound), Page.given(forAgent, copyText)], close, choose);
+    } else if (canChange) {
+      const input = el('input', { id: 'p-path', value: path, autocomplete: 'off', spellcheck: false });
+      fillPlace(title, [p(now), Page.given(place, copyPath), field(input, label, 'alert'), el('p', { className: 'msg' }, stays)],
+        close, el('button', { className: 'btn go' }, change));
+    } else fillPlace(title, [p(now), Page.given(place, copyPath), p(inContainer), Page.given(forContainer, copyText)], close);
+  }
+
+  function askForStart(path, folder) {
+    const { title, text, old, back, start: startText } = Texts.place.empty, { place, isGone } = host.handle();
+    question = path;
+    fillPlace(title, [text(folder), ...(isGone ? [] : [old(place)])].map((line) => el('p', { className: 'path' }, line)),
+      button(back, () => { drawPlace(path); $('p-path').focus(); }), el('button', { className: 'btn go' }, startText));
+    $('place-form').querySelector('.go').focus();
+  }
+
+  async function submitPlace(event) {
+    event.preventDefault();
+    if (saving || !Remote.isOn || !host.handle().canChange) return;
+    const isAnswer = question !== null, path = isAnswer ? question : $('p-path').value.trim();
+    const refuse = (text) => { tell($('p-path'), text, true); $('p-path').focus(); };
+    const { noPath, errors } = Texts.place;
+    if (!path) { refuse(noPath); return; }
+    saving = true;
+    try {
+      const problem = await host.change(path, isAnswer);
+      if (!$('place-dialog').open) return;
+      if (!problem) $('place-dialog').close();
+      else if (problem.code === 'no-bookmarks') askForStart(path, problem.folder ?? path);
+      else {
+        if (isAnswer) drawPlace(path);
+        refuse((errors[problem.code] ?? errors.failed)(problem.path ?? problem.folder ?? path));
+      }
+    } finally { saving = false; }
+  }
+
   const isOpen = () => !!document.querySelector('dialog[open]');
-  function close() {
-    for (const id of ['folder-dialog', 'add-dialog']) $(id).close();
+  function close(...stays) {
+    for (const id of ['folder-dialog', 'add-dialog', 'place-dialog']) if (!stays.includes(id)) $(id).close();
+  }
+  // Another page changed the folder on the disk. A new bookmark keeps its text, and gets the folders of the new file.
+  function follow() {
+    if (!$('add-dialog').open) return;
+    Page.fillFolders($('a-folder'), host.browse().tree, host.place(), { withNew: true });
+    $('add-dialog').dataset.folder = $('a-folder').value;
+    tell($('a-url'), Texts.program.notSaved.moved, true);
   }
   const hasText = () => ($('add-dialog').open && ['a-url', 'a-title', 'a-tags', 'a-note'].some((id) => $(id).value.trim()))
     || ($('folder-dialog').open && $('d-name').value !== (folderJob.path?.at(-1) ?? ''));
 
   function start(app) {
     host = app;
+    const place = el('dialog', { id: 'place-dialog', onclose: onClose }, el('form', { id: 'place-form', method: 'dialog', noValidate: true, onsubmit: submitPlace }));
+    place.setAttribute('aria-labelledby', 'place-title');
+    document.body.append(place);
     const { fields, tagsExample, edit, folderEdit } = Texts;
     const make = (id, titleId, title, onsubmit, ...parts) => {
       const dialog = el('dialog', { id, onclose: onClose });
@@ -192,5 +262,5 @@ const Dialogs = (() => {
       field(el('select', { id: 'd-parent' }), folderEdit.parent, 'alert'));
   }
 
-  return { start, showAdd: () => showAdd(), take, askFolder, isOpen, close, hasText };
+  return { start, showAdd: () => showAdd(), take, askFolder, showPlace, follow, isOpen, close, hasText };
 })();

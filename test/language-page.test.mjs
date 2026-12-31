@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { exportOf, folder, link } from './export.mjs';
 import { load } from './load.mjs';
 import { APP, bookmark, fileOf, fileText, http, openApp, openFolder, press, PRIVATE, profile, TWO, until, withFile } from './page.mjs';
+import { CONFIG, HOME, startProgram } from './program-stand-in.mjs';
 
 const { English, Turkish } = load(['texts'], ['English', 'Turkish']);
 const FILE = new URL('index.html', APP).href;
@@ -43,8 +44,8 @@ new MutationObserver((changes) => changes.forEach(({ target, addedNodes }) => { 
   .observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
 `;
 const seen = (page) => page.run('[...seen]');
-// The file of the page holds the name of the product as its title, until the app starts.
-const foreign = (texts, words) => texts.filter((text) => text !== 'Bookmark Manager' && wordsOf(text).some((word) => words.has(word)));
+// The file of the page holds the name of the product as its title, until the app starts. One letter is the mark of a bookmark.
+const foreign = (texts, words) => texts.filter((text) => text !== 'Bookmark Manager' && text.length > 1 && wordsOf(text).some((word) => words.has(word)));
 
 const choice = (page) => page.run('(([select]) => [select.value, select.labels[0].textContent.startsWith(Texts.language.label), [...select.options].map((o) => o.text)])([...document.querySelectorAll(".lang select")].filter((e) => e.checkVisibility()))');
 // Chooses a language as the user does. The browser asks only a user who did something on the page before.
@@ -296,6 +297,117 @@ async function tour(t, T, options, visit) {
     await reader.open(['Home']);
     await reader.stop('an empty folder without the access to write');
     return reader;
+  });
+  await part('the folder for the agent, without the program', async (t) => {
+    const page = await open(t, TWO);
+    await page.stop('the notice for the agent');
+    await page.click(T.newPlace.show);
+    await page.stop('the text for the agent');
+    for (const [works, text] of [[true, T.place.copied], [false, T.place.notCopied]]) {
+      await page.run(`navigator.clipboard.writeText = async () => { if (!${works}) throw new Error('no'); }`);
+      await page.click(T.place.copyText);
+      await page.shows('place-dialog', text);
+      await page.stop(text);
+    }
+    return page;
+  });
+  await part('the local program', async (t) => {
+    const other = '/home/me/Documents/Bookmarks', unused = { '/file': { isFile: true }, '/closed': { canWrite: false }, '/app': { isApp: true }, '/linked': { link: 'x' }, '/new': {} };
+    const program = await startProgram(t, { text: TWO, folders: { [other]: { bytes: Buffer.from(TWO), rules: 'own' }, ...unused } });
+    // The browser remembers a folder. The database holds only its name, as the app needs it.
+    const page = await start(t, { url: program.url, setup: `
+      indexedDB.databases = async () => [{ name: 'bookmark-manager' }];
+      Object.defineProperty(IDBRequest.prototype, 'result', { get() { const value = result.get.call(this); return value === undefined && this instanceof IDBRequest && !(this instanceof IDBOpenDBRequest) ? { name: 'x' } : value; } });
+    `.replace('Object.define', "const result = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'result'); Object.define") });
+    const screen = async (name) => { await page.see(name); await page.stop(`the screen ${name}`); };
+    const bar = async (name) => { await until(async () => (await page.bars()).includes(name), `the notice ${name}`); await page.stop(`the notice ${name}`); };
+    const again = async () => { await page.click(T.retry); await page.see('list'); };
+    await bar('remembered');
+
+    // The dialog for the folder
+    await page.click(T.chooseOther);
+    await page.stop('the dialog for the folder');
+    await page.click(T.place.change);
+    await page.stop('no path');
+    await page.click(T.place.copyPath);
+    const give = async (path, text) => {
+      await page.enter('p-path', path);
+      await page.click(T.place.change);
+      await page.shows('place-dialog', text);
+      await page.stop(text);
+    };
+    const { errors } = T.place;
+    for (const [path, code] of [['x', 'relative'], ['/none', 'missing'], ['/file', 'not-a-folder'], ['/closed', 'not-writable'], ['/app', 'app'], ['/linked', 'link']]) await give(path, errors[code](path));
+    program.refuse('PUT', '/api/folder', 500, 'config', { path: CONFIG });
+    await give(other, errors.config(CONFIG));
+    program.refuse('PUT', '/api/folder', 500, 'x');
+    await give(other, errors.failed());
+    await give('/new', T.place.empty.title);
+    await page.click(T.place.empty.back);
+    await page.enter('p-path', other);
+    await page.click(T.place.change);
+    await page.says(T.place.changed);
+
+    // The program goes away and comes back with another version and another folder
+    await program.stop();
+    await page.click(T.chooseOther);
+    await give(HOME, errors.down());
+    await page.click(T.place.close);
+    await page.run('add.click()');
+    await page.enter('a-url', 'https://new.example/');
+    await page.enter('a-title', 'Guide');
+    await page.save();
+    await page.shows('add-dialog', T.program.notSaved.down);
+    await bar('down');
+    await press(page, 'Escape', 27);
+    await chooseLanguage(page, T === English ? 'tr' : 'en');
+    await page.says(T.program.noReload);
+    await program.start({ version: '99.0.0', folder: HOME });
+    await bar('outdated');
+    await bar('moved');
+    await page.run('add.click()');
+    await page.enter('a-url', 'https://new.example/');
+    await page.enter('a-title', 'Guide');
+    program.folder = other;
+    await page.save();
+    await page.shows('add-dialog', T.program.notSaved.moved);
+    await page.stop('a new bookmark after a change of the folder');
+    await press(page, 'Escape', 27);
+    for (const code of ['busy', 'too-large']) {
+      program.refuse('PUT', '/api/bookmarks', 503, code);
+      await page.run('App.save((text) => Format.add(text, [{ url: "https://n.example/" }])).then(() => 0)');
+      await page.stop(`the notice for ${code}`);
+    }
+
+    // The folder that cannot be opened
+    const folder = program.folders[other];
+    folder.isLocked = true;
+    await page.look();
+    await bar('unreadable');
+    folder.isLocked = false;
+    folder.link = 'bookmarks.jsonl';
+    await screen('link');
+    Object.assign(folder, { link: null, canWrite: false });
+    await again();
+    await bar('read-only');
+    program.config = CONFIG;
+    await screen('config');
+    Object.assign(program, { config: null, folder: '/new' });
+    await page.click(T.retry);
+    await screen('noFile');
+    program.folder = other;
+    folder.isLocked = true;
+    await page.click(T.retry);
+    await screen('unreadable');
+    await program.stop();
+    await page.click(T.retry);
+    await screen('down');
+    folder.isLocked = false;
+    await program.start({ place: '/home/me/Bookmarks' });
+    await page.see('list');
+    await page.click(T.chooseOther);
+    await page.stop('the dialog for the folder in a container');
+    return page;
   });
   await part('a folder with bookmarks', async (t) => {
     const page = await open(t, TWO + fileOf(bookmark('loose', { folder: [] }), { id: 'f', folder: ['Home', 'Tea'] }, bookmark('g', { deleted: true })));

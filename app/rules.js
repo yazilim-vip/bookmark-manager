@@ -5,6 +5,8 @@ const AGENT_RULES = `# Bookmarks: rules for an agent
 
 The file \`bookmarks.jsonl\` in this folder holds the bookmarks of the user. When the user asks you to add, edit, move, sort, delete, or restore a bookmark, change this file. A web app reads the same file. It shows your change after a few seconds, and it can also write to the file at any time.
 
+When you have the tools of Bookmark Manager, such as \`search_bookmarks\`, \`add_bookmarks\`, and \`change_bookmarks\`, use them in place of a direct change of the file. They follow these rules for you.
+
 ## The format
 
 The file is UTF-8 text without a byte order mark. Each line holds one JSON object. Never put one object on two lines, and never put the objects into an array.

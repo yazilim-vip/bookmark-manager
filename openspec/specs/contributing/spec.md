@@ -25,7 +25,7 @@ The repository SHALL hold the MIT license, and the README SHALL name it.
 - **THEN** `SECURITY.md` says how to report it without a public issue
 
 ### Requirement: Checks for each pull request
-Each pull request SHALL run the tests of the app, the test of the container image, and the build of the site. The code of a pull request SHALL NOT get a secret or a right to write.
+Each pull request SHALL run the tests of the app, the test of the container image, and the build of the site. The tests of the local program SHALL run on Windows, macOS, and Linux. The code of a pull request SHALL NOT get a secret or a right to write.
 
 #### Scenario: A change that breaks a test
 - **WHEN** a pull request breaks a test
@@ -34,6 +34,10 @@ Each pull request SHALL run the tests of the app, the test of the container imag
 #### Scenario: A computer without Docker
 - **WHEN** a contributor runs the checks on a computer without Docker
 - **THEN** the test of the image is skipped, and all other checks run
+
+#### Scenario: A fault on one system
+- **WHEN** a pull request breaks the program only on Windows
+- **THEN** the check that the main branch needs fails, and the pull request cannot be merged
 
 ### Requirement: A release from the main branch
 A merge into the main branch SHALL make the release of the version in the app folder when this version has none, after all checks passed. No person SHALL have to start it. A version SHALL have only one release. The release SHALL publish the container image of the same commit, with the version as its tag and as `latest`. A pull request that changes the app or its image SHALL raise the version, and its check SHALL fail without that.

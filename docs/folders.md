@@ -1,6 +1,6 @@
 # Folders
 
-The folders stand on the left. A folder can hold bookmarks and other folders.
+The folders stand on the left. A folder can hold bookmarks and other folders. The folder on your disk with the bookmark file is [another thing](your-data.md#choose-another-folder).
 
 ## Make a folder
 

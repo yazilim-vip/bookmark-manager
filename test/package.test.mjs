@@ -12,7 +12,6 @@ import { PACKAGE } from '../site/pages.mjs';
 
 const file = (path) => new URL(`../${path}`, import.meta.url);
 const read = (path) => readFileSync(file(path), 'utf8');
-const RAW = 'https://raw.githubusercontent.com/yazilim-vip/bookmark-manager/main/app/INSTALL.md';
 const git = (...args) => execFileSync('git', args, { cwd: fileURLToPath(file('')) });
 
 test('Which version is this', () => {
@@ -28,10 +27,14 @@ test('The app folder holds every file that the page loads', () => {
   assert.deepEqual(scripts.sort(), loaded.sort(), 'and no script that the page does not load');
 });
 
-test('The text for an agent is the same everywhere', () => {
-  const [, text] = read('docs/install.md').match(/```text\n([^`]+)```/);
-  assert.ok(text.includes(RAW));
-  assert.ok(read('README.md').includes(text));
+test('The app folder holds every file of the program, and it needs no package', () => {
+  const names = readdirSync(file('app/server/'));
+  assert.ok(names.includes('main.mjs') && names.every((name) => name.endsWith('.mjs')));
+  for (const name of names) {
+    for (const [, target] of read(`app/server/${name}`).matchAll(/(?:from|import\()\s*'([^']+)'/g)) {
+      assert.ok(target.startsWith('node:') || (target.startsWith('./') && names.includes(target.slice(2))), `${name}: ${target}`);
+    }
+  }
 });
 
 test('The steps for an agent name the project and no provider', () => {
@@ -41,10 +44,9 @@ test('The steps for an agent name the project and no provider', () => {
 });
 
 test('A documented server answers only to the same computer', () => {
-  const commands = Array.from(read('docs/install.md').matchAll(/```bash\n([^`]+)```/g), ([, command]) => command);
-  assert.equal(commands.length, 2);
-  for (const command of commands) assert.ok(command.includes('127.0.0.1'), command);
-  assert.ok(commands[1].endsWith(' ghcr.io/yazilim-vip/bookmark-manager\n'), 'the image of the release');
+  const commands = read('docs/install.md').split('\n').filter((line) => /^(docker run|python3) /.test(line));
+  assert.equal(commands.length, 3, 'a container on two systems, and a static file server');
+  for (const command of commands) assert.match(command, / -p 127\.0\.0\.1:8080:8080 | --bind 127\.0\.0\.1 /);
 });
 
 // The files of a zip with their content, from its list at the end. A folder has a name with a slash at the end.
@@ -66,7 +68,7 @@ test('Open a release', (t) => {
   t.after(() => rmSync(folder, { recursive: true }));
   const made = prepare(folder), files = filesOf(readFileSync(made.zip));
   const names = git('ls-tree', '-r', '--name-only', 'HEAD', 'app').toString().trim().split('\n');
-  assert.ok(names.includes('app/index.html'));
+  for (const name of ['app/index.html', 'app/INSTALL.md', 'app/server/main.mjs']) assert.ok(names.includes(name), name);
   assert.deepEqual(Object.keys(files).filter((name) => !name.endsWith('/')).sort(), names.sort(), 'the folder app and nothing else');
   assert.deepEqual(Object.keys(files).filter((name) => !name.startsWith('app/')), []);
   for (const name of names) assert.ok(files[name].equals(git('show', `HEAD:${name}`)), name);

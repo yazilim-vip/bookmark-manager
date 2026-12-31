@@ -1,4 +1,3 @@
-# The image needs only these.
+# The image needs only the app.
 *
 !app
-!container

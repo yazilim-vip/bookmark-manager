@@ -183,7 +183,8 @@ export async function openApp(t, { url = http, setup = '', width = 1100, languag
     screen: () => run('full.hidden ? "list" : full.dataset.screen'),
     see: (name) => until(async () => (await page.screen()) === name, `the screen ${name}`),
     text: () => run('(full.hidden ? list : full).innerText'),
-    click: (label) => run(`[...document.querySelectorAll('button')].find((b) => b.checkVisibility() && b.textContent === ${JSON.stringify(label)}).click()`),
+    // An open dialog is the only place where the user can click.
+    click: (label) => run(`[...([...document.querySelectorAll('dialog[open]')].at(-1) ?? document).querySelectorAll('button')].find((b) => b.checkVisibility() && b.textContent === ${JSON.stringify(label)}).click()`),
     buttons: () => run('[...document.querySelectorAll("#full button")].map((b) => b.textContent)'),
     titles: () => run('[...document.querySelectorAll("a.link b")].map((b) => b.textContent)'),
     headings: () => run('[...document.querySelectorAll("#out h3 div")].map((h) => h.textContent)'),
@@ -232,10 +233,16 @@ export const fileOf = (...records) => records.map((r) => `${typeof r === 'string
 export const TWO = fileOf(bookmark('a'), bookmark('b'));
 export const withFile = (text) => `folder.put('bookmarks.jsonl', ${JSON.stringify(text)});`;
 
-export async function openFolder(t, text, options = {}) {
+// The user chooses the folder. With `isTold`, the user also opened and closed the text for the agent, which each choice of
+// a folder offers, and the focus is where it was.
+export async function openFolder(t, text, { isTold = true, ...options } = {}) {
   const page = await openApp(t, { ...options, setup: withFile(text) + (options.setup ?? '') });
   await page.run('full.querySelector("button").click()');
   await page.see('list');
+  if (isTold) {
+    await page.run(`(() => { const { activeElement } = document; document.querySelector('[data-bar=agent] button').click();
+      document.getElementById('place-dialog').close(); activeElement.focus(); })()`);
+  }
   return page;
 }
 

@@ -174,6 +174,12 @@ export async function openApp(t, { url = http, setup = '', width = 1100, languag
   };
   const page = {
     run, load, call, requests, questions,
+    // Waits for the new page. A question to the page in the middle of a reload fails.
+    reload: async () => {
+      const done = new Promise((resolve) => { loaded = resolve; });
+      await call('Page.reload');
+      await done;
+    },
     screen: () => run('full.hidden ? "list" : full.dataset.screen'),
     see: (name) => until(async () => (await page.screen()) === name, `the screen ${name}`),
     text: () => run('(full.hidden ? list : full).innerText'),

@@ -225,7 +225,7 @@ test('The folder is not open yet, because Chrome asks for the permission', async
     FileSystemHandle.prototype.queryPermission = async () => localStorage.asks && !window.allowed ? 'prompt' : 'granted';
     FileSystemHandle.prototype.requestPermission = async () => { window.allowed = true; return 'granted'; };`);
   await page.run('localStorage.asks = 1');
-  await page.call('Page.reload');
+  await page.reload();
   await until(async () => (await page.run('window.full?.dataset.screen')) === 'again', 'the question');
   await arrive(page, GUIDE, TITLE);
   await until(async () => (await address(page)) === app, 'the clean address');
@@ -261,7 +261,7 @@ test('A reload does not open the dialog again', async (t) => {
   await opens(page, GUIDE, TITLE);
   await press(page, 'Escape', 27);
   await page.run('window.old = true');
-  await page.call('Page.reload');
+  await page.reload();
   await until(() => page.run('!window.old && !!window.list && !list.hidden'), 'the list');
   assert.deepEqual([await address(page), await dialog(page)], [app, false]);
 });

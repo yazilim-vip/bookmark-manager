@@ -34,9 +34,9 @@ export async function freePort() {
 const SYSTEM = Object.fromEntries(['SystemRoot', 'SystemDrive', 'windir', 'TEMP', 'TMP', 'ProgramFiles', 'PATH', 'Path']
   .filter((name) => process.env[name]).map((name) => [name, process.env[name]]));
 
-// Starts a command. `done` gives { code, out, errors } at its end.
-export function start(t, args, env = {}) {
-  const child = spawn(process.execPath, [MAIN, ...args], { env, stdio: 'pipe', windowsHide: true });
+// Starts a command of the program, or another program. `done` gives { code, out, errors } at its end.
+export function start(t, args, env = {}, [program, ...first] = [process.execPath, MAIN]) {
+  const child = spawn(program, [...first, ...args], { env, stdio: 'pipe', windowsHide: true });
   const state = { out: '', errors: '' };
   child.stdout.setEncoding('utf8').on('data', (part) => { state.out += part; });
   child.stderr.setEncoding('utf8').on('data', (part) => { state.errors += part; });
@@ -123,9 +123,9 @@ export async function serve(t, { setup }, env = {}) {
   return { ...started, port, page: await openPage(port) };
 }
 
-// An agent that starts the tools with the command of the installation.
-export async function agent(t, { setup }, { env = {}, handshake = true } = {}) {
-  const { child, state, done } = start(t, setup.tools.args.slice(1), env);
+// An agent that starts the tools with the command of the installation, or with `command`, a list.
+export async function agent(t, { setup }, { env = {}, handshake = true, command } = {}) {
+  const { child, state, done } = command ? start(t, [], env, command) : start(t, setup.tools.args.slice(1), env);
   let last = 0;
   const write = (text) => child.stdin.write(`${text}\n`);
   const lines = () => state.out.split('\n').slice(0, -1).map((line) => JSON.parse(line));

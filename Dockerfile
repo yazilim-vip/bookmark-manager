@@ -1,13 +1,16 @@
-# The app with a small web server: ghcr.io/yazilim-vip/bookmark-manager. The workflow release.yml publishes it.
+# The app with its local program: ghcr.io/yazilim-vip/bookmark-manager. The workflow release.yml publishes it.
 # It only copies files, so a build for another processor type needs no emulation.
-# The base runs without root rights. Take its newest digest before a release:
-#   docker buildx imagetools inspect docker.io/nginxinc/nginx-unprivileged:alpine-slim
-FROM docker.io/nginxinc/nginx-unprivileged:alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+# docs/install.md holds the start command. It mounts the bookmark folder at /data, and it names the user who owns the files.
+# Take the newest digest of the base before a release:
+#   docker buildx imagetools inspect docker.io/library/node:24-alpine
+FROM docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 LABEL org.opencontainers.image.source="https://github.com/yazilim-vip/bookmark-manager" \
       org.opencontainers.image.title="Bookmark Manager" \
-      org.opencontainers.image.description="A local bookmark manager without a browser extension" \
+      org.opencontainers.image.description="A local bookmark manager that a coding agent can use" \
       org.opencontainers.image.licenses="MIT"
-COPY container/default.conf /etc/nginx/conf.d/default.conf
 COPY app /srv/app
-# The scripts of the base change its settings at the start. This image needs none of them.
-ENTRYPOINT ["nginx", "-g", "daemon off;"]
+# The program then reads no config: the folder is /data, and the start command names its place on the computer.
+ENV BOOKMARKS_CONTAINER=1
+EXPOSE 8080
+USER node
+ENTRYPOINT ["node", "/srv/app/server/main.mjs", "serve"]

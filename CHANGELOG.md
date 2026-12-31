@@ -6,7 +6,7 @@ The newest version is first. The versions 0.1.0 and 0.2.0 came before the projec
 
 - The app is in English or Turkish. It follows the language of your browser, and you can choose the other language at the bottom left.
 - The order by name and the dates follow the language.
-- The project has a [documentation site](https://yazilim-vip.github.io/bookmark-manager/), with a quick start and pictures.
+- The project has a [documentation site](https://bookmarks.yazilim.vip/), with a quick start and pictures.
 
 ## v0.2.0
 

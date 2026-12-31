@@ -80,9 +80,9 @@ The documents are plain Markdown and readable on GitHub. In `README.md` and the 
 
 ### The site
 
-`site/` shows `docs/` as a Docusaurus site at <https://yazilim-vip.github.io/bookmark-manager/>. `.github/workflows/checks.yml` builds it for each pull request, and `.github/workflows/site.yml` publishes it on GitHub Pages after each push to `main`. `docs/design/` is not on the site, because its mockup is an HTML file. So a document links to it with its address on GitHub.
+`site/` shows `docs/` as a Docusaurus site at <https://bookmarks.yazilim.vip/>. `.github/workflows/checks.yml` builds it for each pull request, and `.github/workflows/site.yml` publishes it on GitHub Pages after each push to `main`. `docs/design/` is not on the site, because its mockup is an HTML file. So a document links to it with its address on GitHub.
 
-The site is below the path `/bookmark-manager/`, so an absolute address in `site/agents.mjs` starts with `baseUrl`.
+The settings of GitHub Pages hold the domain, so the repository needs no `CNAME` file. An absolute address in `site/agents.mjs` starts with `baseUrl`.
 
 The build also makes files for agents and search engines from the same documents: `llms.txt` with the list of the pages, `llms-full.txt`, and each page as `<page>.md`. `site/agents.mjs` makes them. Never write them by hand.
 

@@ -40,7 +40,7 @@ It does not sync between computers. An agent sends what it reads to the company 
 
 ## Read on
 
-The documents are also a site with a search: <https://yazilim-vip.github.io/bookmark-manager/>.
+The documents are also a site with a search: <https://bookmarks.yazilim.vip/>.
 
 - [Introduction](docs/introduction.md) and [Quick start](docs/quick-start.md)
 - [Installation](docs/install.md), the update, and the other ways to run it

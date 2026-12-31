@@ -2,6 +2,10 @@
 
 The newest version is first. The versions 0.1.0 and 0.2.0 came before the project was public, so they have no download.
 
+## v0.4.1
+
+- The app no longer starts a bookmark file in its own folder `app`, because an update replaces that folder. When your bookmarks are there already, the app still opens them, and tells you to move them.
+
 ## v0.4.0
 
 - The app is also a container image, `ghcr.io/yazilim-vip/bookmark-manager`. One command runs it, without a download of the app.

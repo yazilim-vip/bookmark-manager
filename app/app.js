@@ -6,7 +6,7 @@ const App = (() => {
   const UNDOS = 50;
   const { $, el, icon, button, colour } = Page;
 
-  // The open folder: { handle, store, canWrite, foreignRules, stamp, text, data, unreadable, notSaved }.
+  // The open folder: { handle, store, canWrite, foreignRules, isApp, stamp, text, data, unreadable, notSaved }.
   // It is null while a full-page screen is open.
   let current = null;
   let choosing = false, checking = null;
@@ -106,12 +106,15 @@ const App = (() => {
       if (access === 'none') { showRefused(handle); return; }
       const store = Folder.store(handle);
       if (!(await store.exists())) { showGone(handle); return; }
+      // Bookmarks that are in the folder of the app already must stay in reach, so only a new start there is refused.
+      const isApp = await store.isApp();
+      if (isApp && !(await store.hasBookmarks())) { showScreen('app', handle.name, [Texts.chooseOther, choose]); return; }
       const state = await store.prepare(access === 'write', AGENT_RULES);
       const { stamp, text } = await store.read();
       // When the browser cannot remember the folder, the user chooses it again on the next visit.
       await Folder.remember(handle).catch(() => {});
       if (view?.handle !== handle) leaveFolder();
-      current = { handle, store, ...state, stamp, text, data: Format.parse(text ?? '') };
+      current = { handle, store, isApp, ...state, stamp, text, data: Format.parse(text ?? '') };
       $('full').hidden = true;
       $('list').hidden = false;
       $('other').title = $('other').ariaLabel = Texts.openFolder(handle.name);
@@ -397,8 +400,8 @@ const App = (() => {
   // An equal notice stays as it is, so an open part of it stays open, and a screen reader does not repeat it.
   let shownBars = '';
   function renderBars() {
-    const { canWrite, foreignRules, unreadable, notSaved, data: { broken } } = current;
-    const state = JSON.stringify([canWrite, foreignRules, !!unreadable, notSaved && Page.reason(notSaved), broken]);
+    const { canWrite, foreignRules, isApp, unreadable, notSaved, data: { broken } } = current;
+    const state = JSON.stringify([canWrite, foreignRules, isApp, !!unreadable, notSaved && Page.reason(notSaved), broken]);
     if (state === shownBars) return;
     shownBars = state;
     const bar = (key, { title, text }, ...more) => {
@@ -408,6 +411,7 @@ const App = (() => {
     };
     const bars = [];
     if (notSaved) bars.push(bar('not-saved', { title: Texts.notSaved.title, text: Page.reason(notSaved) }));
+    if (isApp) bars.push(bar('app-folder', Texts.appFolder));
     if (unreadable) bars.push(bar('unreadable', Texts.unreadable));
     if (!canWrite) bars.push(bar('read-only', Texts.readOnly, button(Texts.retry, () => enter(current.handle, true))));
     if (broken.length) {

@@ -114,6 +114,29 @@ test('The folder is gone', async (t) => {
   assert.deepEqual(await page.run('navigator.storage.getDirectory().then((root) => Array.fromAsync(root.keys()))'), []);
 });
 
+const APP_FILES = 'for (const name of ["index.html", "format.js", "folder.js"]) folder.put(name, "app");';
+
+test('The folder of the app', async (t) => {
+  const page = await openApp(t, { setup: APP_FILES });
+  await page.click('Klasör seç');
+  await page.see('app');
+  assert.match(await page.text(), /Bu, uygulamanın kendi klasörü/);
+  assert.deepEqual([await page.buttons(), await page.run('folder.writes')], [['Başka klasör seç'], []], 'nothing is created');
+  await page.load(APP_FILES);
+  assert.equal(await page.screen(), 'start', 'the app does not remember it');
+  await page.run('for (const name in folder.files) delete folder.files[name]');
+  await page.click('Klasör seç');
+  await page.see('list');
+  assert.deepEqual(await page.bars(), []);
+});
+
+test('Bookmarks in the folder of the app', async (t) => {
+  const page = await openFolder(t, TWO, { setup: APP_FILES });
+  assert.deepEqual([await page.titles(), await page.bars()], [['Title a', 'Title b'], ['app-folder']]);
+  assert.match(await page.text(), /Güncelleme onları silebilir/);
+  assert.equal(await page.run('folder.files["bookmarks.jsonl"].text'), TWO);
+});
+
 // Access problems are explained
 
 test('Access refused', async (t) => {
